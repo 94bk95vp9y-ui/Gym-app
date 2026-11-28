@@ -549,7 +549,9 @@ async function deleteWorkout(id, back) {
 async function saveAsPlan(w) {
   const name = await promptDialog({ title: 'Plan speichern', message: 'Wie soll der Plan heißen?', placeholder: 'z. B. Oberkörper' });
   if (!name) return;
-  Store.saveRoutine(routineFromWorkout({ ...w, routineName: name }));
+  const routine = routineFromWorkout({ ...w, routineName: name });
+  Store.saveRoutine(routine);
+  Store.addToActiveSplit(routine.id); // neue Pläne landen im aktuellen Split
   toast(`Plan „${name}“ gespeichert`);
   render();
 }

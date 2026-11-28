@@ -84,6 +84,8 @@
   transition: transform 0.25s var(--spring-pop);
 }
 .hero-switch:active { transform: scale(0.94); }
+.hero-label.fit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-top:has(.hero-label.fit) { gap: 10px; }
 .hero-switch svg { width: 15px; height: 15px; }
 .hero-body { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .hero-text { min-width: 0; flex: 1; padding-bottom: 2px; }
@@ -257,6 +259,21 @@
 .plan-card .plan-card-foot .chips { margin-top: 0; }
 .ready-pill { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 8px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; color: var(--warn); background: var(--warn-tint); font-variant-numeric: tabular-nums; }
 .ready-pill svg { width: 13px; height: 13px; }
+
+/* Aktueller Split: Kopfkarte über den Plänen */
+.split-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 16px 18px; margin-bottom: var(--gap); }
+.split-head-main { flex: 1; min-width: 0; }
+.split-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.split-name { font-family: var(--font-d); font-size: 22px; font-weight: 750; letter-spacing: -0.01em; line-height: 1.15; margin-top: 3px; overflow-wrap: anywhere; }
+.split-meta { font-size: 13.5px; color: var(--text-2); margin-top: 5px; }
+.split-switch { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 34px; padding: 0 10px 0 14px; border-radius: 999px; background: var(--fill); color: var(--text); font-size: 13.5px; font-weight: 700; transition: transform 0.25s var(--spring-pop); }
+.split-switch:active { transform: scale(0.94); }
+.split-switch svg { width: 15px; height: 15px; }
+.split-empty { padding: 18px; text-align: center; color: var(--text-2); }
+.split-empty p { margin-bottom: 12px; }
+.plan-card > .num-badge { align-self: flex-start; margin-top: 2px; }
+.other-plan { gap: 4px; cursor: pointer; }
+.other-plan .play-btn { margin-left: 4px; }
 
 .quick-tiles { grid-template-columns: repeat(3, 1fr); }
 .quick-tiles .tile { min-height: 0; gap: 12px; padding: 14px 12px 13px; box-shadow: none; color: var(--text); }

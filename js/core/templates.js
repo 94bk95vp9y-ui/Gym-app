@@ -10,6 +10,28 @@ import { Store, uid } from './store.js';
 
 const E = (name, sets = 3) => ({ name, sets });
 
+// Oberkörper mit Fokus auf die Dehnung (Brust, Rücken, Schultern, Arme).
+// Neben Name und Sätzen stehen hier die Vorgaben je Übung: Wiederholungs-
+// bereich, Satzpause (nur Werte aus REST_OPTIONS) und ein Hinweis. Beim
+// einmaligen Anlegen (seedUpperDay) gelten sie nur, wo die Übung noch keine
+// eigenen Werte hat – sie sind je Übung global, nicht je Plan.
+const X = (name, muscleGroup, sets, repRange, restSeconds, notes = '') => ({
+  name, muscleGroup, sets, repRange, restSeconds, notes,
+});
+export const UPPER_DAY = {
+  name: 'Oberkörper',
+  items: [
+    X('Schrägbankdrücken (Kurzhantel)', 'Brust', 3, [6, 10], 150),
+    X('Latzug (eng)', 'Rücken', 3, [8, 12], 150, 'Neutraler oder schulterbreiter Griff'),
+    X('Rudern (Maschine)', 'Rücken', 3, [8, 12], 150, 'Brustgestützt (Maschine oder T-Bar)'),
+    X('Butterfly (Maschine)', 'Brust', 3, [10, 15], 120, 'Tief in die Dehnung'),
+    X('Seitheben (Kabel)', 'Schultern', 3, [12, 20], 120, 'Kabel hinter dem Körper'),
+    X('Überkopf-Trizepsdrücken (Kabel)', 'Trizeps', 3, [10, 15], 120),
+    X('Schrägbank-Curls', 'Bizeps', 3, [10, 15], 120),
+    X('Reverse Butterfly (Maschine)', 'Schultern', 2, [12, 20], 120),
+  ],
+};
+
 export const PLAN_TEMPLATES = [
   {
     id: 'ppl',
@@ -58,6 +80,14 @@ export const PLAN_TEMPLATES = [
       { name: 'Maschinen B', items: [E('Beinstrecker'), E('Beinbeuger (sitzend)'), E('Latzug (breit)'), E('Butterfly (Maschine)'), E('Bizepsmaschine', 2), E('Trizepsmaschine', 2)] },
     ],
   },
+  {
+    id: 'upper-stretch',
+    name: 'Oberkörper (Dehnung)',
+    days: '1 bis 2 Tage pro Woche',
+    level: 'Für Fortgeschrittene',
+    text: 'Ein Oberkörpertag mit Druck und Zug, Dehnungsreiz bei Brust und Schultern und je einer Übung für Trizeps und Bizeps.',
+    plans: [UPPER_DAY],
+  },
 ];
 
 const norm = (name) => String(name).toLowerCase().replace(/\s+/g, ' ').trim();
@@ -96,5 +126,44 @@ export function applyTemplate(template) {
     Store.saveRoutine(routine);
     created.push(routine);
   });
+  // Die Pläne bilden einen neuen Split, der gleich aktuell wird
+  if (created.length) {
+    const split = { id: uid(), name: template.name, routineIds: created.map((r) => r.id) };
+    Store.saveSplit(split);
+    Store.setActiveSplit(split.id);
+  }
   return created;
 }
+
+// Einmalig den Plan „Oberkörper“ anlegen (Einstellung seedUpper1). Gibt es
+// schon einen Plan dieses Namens, passiert nichts. Fehlende Übungen entstehen
+// als eigene Übungen; Wiederholungsbereich, Pause und Hinweis werden nur dort
+// gesetzt, wo die Übung selbst noch nichts hat. Der Plan kommt in keinen Split
+// – er erscheint unter „Weitere Pläne“. Läuft beim Laden dieses Moduls (nach
+// dem Store, daher hier und nicht im Store: kein Importkreis).
+export function seedUpperDay() {
+  if (Store.getSettings().seedUpper1) return;
+  Store.updateSettings({ seedUpper1: true });
+  if (Store.getRoutines().some((r) => norm(r.name) === norm(UPPER_DAY.name))) return;
+  const byName = new Map(Store.getExercises().map((e) => [norm(e.name), e]));
+  const ids = [];
+  const setCounts = {};
+  UPPER_DAY.items.forEach((item) => {
+    let ex = byName.get(norm(item.name));
+    if (!ex) {
+      ex = { id: uid(), name: item.name, muscleGroup: item.muscleGroup, notes: '' };
+      Store.saveExercise(ex);
+      byName.set(norm(item.name), ex);
+    }
+    const patch = {};
+    if (ex.repRange === null || ex.repRange === undefined) patch.repRange = [...item.repRange];
+    if (ex.restSeconds === null || ex.restSeconds === undefined) patch.restSeconds = item.restSeconds;
+    if (!ex.notes && item.notes) patch.notes = item.notes;
+    if (Object.keys(patch).length) Store.updateExercise(ex.id, patch);
+    ids.push(ex.id);
+    setCounts[ex.id] = item.sets;
+  });
+  Store.saveRoutine({ id: uid(), name: UPPER_DAY.name, exerciseIds: ids, setCounts });
+}
+
+seedUpperDay();

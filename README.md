@@ -36,6 +36,17 @@ danach auch offline.
 **Training**
 - Pläne anlegen und bearbeiten (Reihenfolge per Ziehen, Satzzahl pro Übung)
 - Pläne per KI erstellen: Prompt kopieren, Antwort der KI einfügen
+- Splits: eine benannte Reihenfolge von Plänen, genau einer ist aktuell. Nur
+  dessen Pläne werden gezeigt und der Reihe nach vorgeschlagen („Als Nächstes“
+  = der Plan nach dem zuletzt trainierten); alle anderen stehen unter „Weitere
+  Pläne“. Wechseln, anlegen, sortieren und löschen im Tab Training; ein Plan
+  kann in mehreren Splits stehen. Bestehende Pläne wandern beim Update in
+  „Mein Split“, neue Pläne und Vorlagen kommen automatisch in einen Split
+- Archiv: Pläne per langem Drücken archivieren – weg aus allen Listen und
+  Auswahlen, im Verlauf aber weiter da; im Archiv wiederherstellbar
+- Beim Update einmalig angelegt: Plan „Oberkörper“ (Dehnung, 8 Übungen mit
+  Wiederholungsbereich, Pause und Hinweisen – eigene Werte einer Übung bleiben);
+  er steht unter „Weitere Pläne“ und ist auch als Vorlage verfügbar
 - Vorlagen: vier bewährte Aufteilungen (Push/Pull/Beine, Ober-/Unterkörper,
   Ganzkörper A/B, Maschinen) mit einem Tipp übernehmen – vorhandene Pläne
   werden nie überschrieben
@@ -46,7 +57,7 @@ danach auch offline.
 - Übungsdetail: Diagramm umschaltbar (1RM, schwerster Satz, Volumen),
   Bestwerte nach Wiederholungen (z. B. „8+ Wdh: 80 kg“)
 - Plan-Karten zeigen, wie weit die Zielmuskeln erholt sind
-- Lange drücken auf einen Plan: starten, bearbeiten, duplizieren, löschen
+- Lange drücken auf einen Plan: starten, bearbeiten, duplizieren, Split, archivieren, löschen
 - Gewicht je Übung als Gesamtgewicht, je Seite (z. B. Smith-Maschine) oder
   je Hantel eintragen – Gewichtssprung und Vorschläge rechnen in derselben
   Einheit (je Seite: +1,25 kg pro Seite statt +5 kg)

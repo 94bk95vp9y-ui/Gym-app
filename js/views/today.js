@@ -4,7 +4,7 @@
 // unten, damit er nicht vor dem Training im Weg ist.
 import { Store } from '../core/store.js';
 import {
-  nextPlan, lastDoneMap, planMinutes, planMuscles, plannedSets, workoutProgress, workoutDoneSets, workoutVolume, workoutDuration,
+  nextPlan, activePlans, otherPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, workoutProgress, workoutDoneSets, workoutVolume, workoutDuration,
   weekInfo, weekStreak, isSameDay, workoutPrs,
 } from '../core/training.js';
 import { progressionOf } from '../core/progression.js';
@@ -23,7 +23,7 @@ import { startRoutine, startBlank } from './workout.js';
 import { supplementsTodayHtml } from './supplements.js';
 import { mobilityTileHtml } from './mobility.js';
 import { backupDue, exportBackup } from './settings.js';
-import { openPlanEditor, openTemplates } from './training.js';
+import { openPlanEditor, openTemplates, openSplitEditor } from './training.js';
 import { bodyTileHtml } from './body.js';
 import { showStats } from './history.js';
 import { openBreakEditor, endBreakNow, longDate } from './breaks.js';
@@ -44,6 +44,12 @@ function planMapHtml(exercises, setsOf) {
   });
   if (!Object.keys(load).length) return '';
   return `<div class="hero-map" aria-hidden="true">${bodyMap((g) => (load[g] >= 1 ? 'on' : load[g] > 0 ? 'half' : ''), { caption: false })}</div>`;
+}
+
+// Kurzer Splitname für das Etikett der Hauptkarte
+function shortName(name) {
+  const t = String(name).trim();
+  return t.length > 16 ? `${t.slice(0, 15)}…` : t;
 }
 
 function heroHtml() {
@@ -120,7 +126,21 @@ function heroHtml() {
       </div>`;
   }
 
-  const plan = nextPlan(routines, workouts);
+  const split = Store.getActiveSplit();
+  const plan = nextPlan(activePlans(), workouts);
+  // Der Split hat keinen (nicht archivierten) Plan: Hinweis statt Vorschlag
+  if (!plan) {
+    return `
+      <div class="hero">
+        <div class="hero-top"><span class="hero-label">Nächstes Training</span></div>
+        <h2 class="hero-title len-m">Dein Split ist leer</h2>
+        <div class="hero-meta">${split ? `„${esc(split.name)}“ enthält keine Pläne.` : 'Es gibt keinen aktiven Plan.'} Füge Pläne hinzu, dann schlägt die App das nächste Training vor.</div>
+        <div class="hero-actions">
+          <button class="btn btn-hero" data-action="today-edit-split">Split bearbeiten</button>
+          <button class="btn btn-hero-soft" data-action="choose-workout">Plan wählen</button>
+        </div>
+      </div>`;
+  }
   const lastDone = lastDoneMap(workouts);
   const minutes = planMinutes(plan);
   const exercises = plan.exerciseIds.map((id) => Store.getExercise(id)).filter(Boolean);
@@ -129,7 +149,7 @@ function heroHtml() {
   return `
     <div class="hero">
       <div class="hero-top">
-        <span class="hero-label">Nächstes Training</span>
+        <span class="hero-label fit">Nächstes Training${split ? ` · ${esc(shortName(split.name))}` : ''}</span>
         <button class="hero-switch" data-action="choose-workout">Wechseln ${Icon.chevronDown}</button>
       </div>
       <div class="hero-body">
@@ -303,19 +323,24 @@ registerPage('today', {
 
 // „Wechseln“ / „Noch eins“: Menü am Knopf mit allen Plänen – Antippen startet
 function openWorkoutChooser(anchor) {
-  const routines = Store.getRoutines();
-  const next = nextPlan(routines);
+  const plans = activePlans();
+  const others = otherPlans();
+  const next = nextPlan(plans);
   const lastDone = lastDoneMap();
   const hero = anchor.closest('.hero');
+  const item = (r, checked) => ({
+    label: r.name,
+    sub: `${planMuscles(r, 2).join(' · ') || plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastDone.has(r.id) ? relativeDay(lastDone.get(r.id)) : 'neu'}`,
+    checked,
+    disabled: !r.exerciseIds.length,
+    handler: () => startRoutine(r.id, { from: hero }),
+  });
   const items = [
-    ...routines.map((r) => ({
-      label: r.name,
-      sub: `${planMuscles(r, 2).join(' · ') || plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastDone.has(r.id) ? relativeDay(lastDone.get(r.id)) : 'neu'}`,
-      checked: r === next,
-      disabled: !r.exerciseIds.length,
-      handler: () => startRoutine(r.id, { from: hero }),
-    })),
-    ...(routines.length ? ['-'] : []),
+    // Aktueller Split zuerst (angehakt: der nächste), danach die weiteren Pläne
+    ...plans.map((r) => item(r, r === next)),
+    ...(plans.length && others.length ? ['-'] : []),
+    ...others.map((r) => item(r, false)),
+    ...(plans.length || others.length ? ['-'] : []),
     { label: 'Leeres Training', icon: Icon.plus, handler: () => startBlank() },
     '-',
     { label: 'Krank melden', icon: Icon.thermo, handler: () => openBreakEditor(null, { kind: 'sick', from: dayKey(), to: null, supplements: true }) },
@@ -327,6 +352,11 @@ registerActions({
   'open-settings': () => push('settings'),
   'open-stats': () => { showStats(); goTo('history'); },
   'recovery-open': () => openRecovery(),
+  'today-edit-split': () => {
+    const split = Store.getActiveSplit();
+    if (split) openSplitEditor(split.id, { onSaved: () => render() });
+    else openSplitEditor(null, { onSaved: () => render() });
+  },
   'choose-workout': (el) => openWorkoutChooser(el),
   'break-end': (el) => { const b = Store.getBreaks().find((x) => x.id === el.dataset.id); if (b) endBreakNow(b); },
   'today-templates': () => { goTo('training'); openTemplates(); },

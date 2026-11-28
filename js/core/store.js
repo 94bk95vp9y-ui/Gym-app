@@ -23,6 +23,7 @@ const KEYS = {
   mobilityProfile: 'gym.mobilityProfile',
   bodyLog: 'gym.bodyLog',
   breaks: 'gym.breaks',
+  splits: 'gym.splits',
 };
 
 // Geparste Werte zwischenspeichern: ein Neuaufbau der Ansicht liest dieselben
@@ -126,6 +127,8 @@ const DEFAULT_SETTINGS = {
   plates: null,
   // Zuletzt gewählte Erinnerungszeit je Tageszeit (HHMM)
   supplementReminders: {},
+  // Aktueller Split (id aus gym.splits); null = noch keiner gewählt
+  activeSplit: null,
 };
 
 function seedIfEmpty() {
@@ -197,10 +200,27 @@ function migrateMachineRanges() {
   write(KEYS.settings, { ...settings, machineRangeFix: true });
 }
 
+// Splits (Reihenfolge von Plänen, einer davon aktuell) gibt es erst seit
+// Dezember 2026: bestehende Pläne wandern einmal in einen Split „Mein Split“,
+// damit Nutzer danach dasselbe sehen wie vorher.
+function migrateSplits() {
+  const settings = read(KEYS.settings, null);
+  if (!settings || settings.splitsInit) return;
+  let next = { ...settings, splitsInit: true };
+  const routines = read(KEYS.routines, []);
+  if (read(KEYS.splits, null) === null && routines.length) {
+    const split = { id: uid(), name: 'Mein Split', routineIds: routines.filter((r) => !r.archived).map((r) => r.id) };
+    write(KEYS.splits, [split]);
+    next = { ...next, activeSplit: split.id };
+  }
+  write(KEYS.settings, next);
+}
+
 seedIfEmpty();
 mergeCatalog();
 migrateSettings();
 migrateMachineRanges();
+migrateSplits();
 
 let sortedWorkouts = { source: null, sorted: [] };
 
@@ -208,12 +228,13 @@ let sortedWorkouts = { source: null, sorted: [] };
 // alles überschreibt. Gibt eine Fehlermeldung zurück oder null.
 export function validateBackup(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return 'Die Datei enthält keine Gym-Sicherung.';
-  const known = ['exercises', 'routines', 'workouts', 'settings', 'supplements', 'supplementLog', 'mobilityLog', 'bodyLog', 'breaks'];
+  const known = ['exercises', 'routines', 'workouts', 'settings', 'supplements', 'supplementLog', 'mobilityLog', 'bodyLog', 'breaks', 'splits'];
   if (!known.some((k) => k in data)) return 'Die Datei enthält keine Gym-Sicherung.';
-  const lists = ['exercises', 'routines', 'workouts', 'supplements', 'mobilityLog', 'bodyLog', 'breaks'];
+  const lists = ['exercises', 'routines', 'workouts', 'supplements', 'mobilityLog', 'bodyLog', 'breaks', 'splits'];
   if (lists.some((k) => k in data && !Array.isArray(data[k]))) return 'Die Sicherung ist beschädigt.';
   if ((data.exercises || []).some((e) => !e || !e.id || typeof e.name !== 'string')) return 'Die Übungen in der Sicherung sind beschädigt.';
   if ((data.routines || []).some((r) => !r || !r.id || !Array.isArray(r.exerciseIds))) return 'Die Pläne in der Sicherung sind beschädigt.';
+  if ((data.splits || []).some((x) => !x || !x.id || typeof x.name !== 'string' || !Array.isArray(x.routineIds))) return 'Die Splits in der Sicherung sind beschädigt.';
   if ((data.workouts || []).some((w) => !w || typeof w.startedAt !== 'string' || !Array.isArray(w.entries)
     || w.entries.some((e) => !e || !Array.isArray(e.sets)))) {
     return 'Die Trainings in der Sicherung sind beschädigt.';
@@ -273,6 +294,64 @@ export const Store = {
   },
   deleteRoutine(id) {
     write(KEYS.routines, Store.getRoutines().filter((r) => r.id !== id));
+    // Auch aus allen Splits nehmen – sonst bliebe eine tote Id stehen
+    const splits = Store.getSplits();
+    if (splits.some((s) => s.routineIds.includes(id))) {
+      write(KEYS.splits, splits.map((s) => ({ ...s, routineIds: s.routineIds.filter((rid) => rid !== id) })));
+    }
+  },
+  // Archivierte Pläne sind in Listen und Auswahl versteckt, im Verlauf aber
+  // weiter da – und lassen sich wiederherstellen.
+  archiveRoutine(id, on = true) {
+    const r = Store.getRoutine(id);
+    if (!r) return;
+    const next = { ...r };
+    if (on) next.archived = true; else delete next.archived;
+    Store.saveRoutine(next);
+  },
+
+  // ---------- Splits ----------
+  // { id, name, routineIds } – eine benannte Reihenfolge von Plänen; genau
+  // einer ist aktuell (settings.activeSplit). Pläne gehören ihm nicht: sie
+  // können in mehreren Splits stehen und überleben das Löschen eines Splits.
+  getSplits() {
+    return read(KEYS.splits, []);
+  },
+  getSplit(id) {
+    return Store.getSplits().find((s) => s.id === id) || null;
+  },
+  saveSplit(split) {
+    const list = [...Store.getSplits()];
+    const i = list.findIndex((s) => s.id === split.id);
+    if (i >= 0) list[i] = split;
+    else list.push(split);
+    write(KEYS.splits, list);
+  },
+  deleteSplit(id) {
+    const list = Store.getSplits().filter((s) => s.id !== id);
+    write(KEYS.splits, list);
+    if (Store.getSettings().activeSplit === id) Store.updateSettings({ activeSplit: list[0]?.id ?? null });
+  },
+  // Fehlt die gemerkte Id (oder war noch keiner gewählt), gilt der erste Split
+  getActiveSplit() {
+    const list = Store.getSplits();
+    if (!list.length) return null;
+    const id = Store.getSettings().activeSplit;
+    return list.find((s) => s.id === id) || list[0];
+  },
+  setActiveSplit(id) {
+    Store.updateSettings({ activeSplit: id });
+  },
+  // Neuer Plan: hinten an den aktuellen Split; gibt es keinen, entsteht „Mein Split“
+  addToActiveSplit(routineId) {
+    const split = Store.getActiveSplit();
+    if (split) {
+      if (!split.routineIds.includes(routineId)) Store.saveSplit({ ...split, routineIds: [...split.routineIds, routineId] });
+      return;
+    }
+    const created = { id: uid(), name: 'Mein Split', routineIds: [routineId] };
+    Store.saveSplit(created);
+    Store.setActiveSplit(created.id);
   },
 
   // ---------- Trainings (Verlauf) ----------
@@ -513,6 +592,7 @@ export const Store = {
       mobilityLog: Store.getMobilityLog(),
       bodyLog: Store.getBodyLog(),
       breaks: Store.getBreaks(),
+      splits: Store.getSplits(),
     };
   },
   importAll(data) {
@@ -525,15 +605,24 @@ export const Store = {
     if (Array.isArray(data.mobilityLog)) write(KEYS.mobilityLog, data.mobilityLog);
     if (Array.isArray(data.bodyLog)) write(KEYS.bodyLog, data.bodyLog);
     if (Array.isArray(data.breaks)) write(KEYS.breaks, data.breaks);
+    // Splits gehören zum Backup; fehlen sie (ältere Sicherung), bleiben keine
+    // Splits der alten Daten stehen und die Migration baut einen neuen
+    if (Array.isArray(data.splits)) write(KEYS.splits, data.splits);
+    else remove(KEYS.splits);
     // Das Backup ist maßgeblich: gelöschte Katalog-Übungen sollen durch den
     // Import nicht wieder auftauchen.
     write(KEYS.catalogVersion, CATALOG_VERSION);
     migrateSettings();
+    // Das Backup ist maßgeblich: der Oberkörper-Plan wird nicht nachgeliefert
+    write(KEYS.settings, { ...Store.getSettings(), seedUpper1: true, splitsInit: Array.isArray(data.splits) });
+    migrateSplits();
   },
   // Setzt die App komplett zurück – auch Reste der vorigen Version.
   wipeAll() {
     Object.keys(localStorage).filter((k) => k.startsWith(PREFIX)).forEach(remove);
     cache.clear();
     seedIfEmpty();
+    // Nach dem Zurücksetzen startet die App leer: nichts nachliefern
+    write(KEYS.settings, { ...Store.getSettings(), splitsInit: true, seedUpper1: true });
   },
 };

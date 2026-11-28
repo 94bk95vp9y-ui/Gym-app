@@ -188,10 +188,26 @@ export function entryName(entry, names = exerciseNames()) {
 }
 
 // ---------- Pläne ----------
-// Welcher Plan ist als Nächstes dran? Betrachtet werden Pläne, die in den
-// letzten 30 Tagen trainiert wurden (die aktuelle Rotation). Dran ist der,
-// dessen letzte Einheit am längsten her ist; ohne Rotation der am längsten
-// nicht (oder noch nie) trainierte.
+// Aktiver Split: seine Pläne in Split-Reihenfolge (vorhanden und nicht
+// archiviert). Gibt es gar keinen Split, gelten alle nicht archivierten Pläne.
+export function activePlans() {
+  const routines = Store.getRoutines();
+  const split = Store.getActiveSplit();
+  if (!split) return routines.filter((r) => !r.archived);
+  const byId = new Map(routines.map((r) => [r.id, r]));
+  return split.routineIds.map((id) => byId.get(id)).filter((r) => r && !r.archived);
+}
+
+// Nicht archivierte Pläne, die nicht im aktiven Split stehen („Weitere Pläne“)
+export function otherPlans() {
+  const inSplit = new Set(activePlans().map((r) => r.id));
+  return Store.getRoutines().filter((r) => !r.archived && !inSplit.has(r.id));
+}
+
+export function archivedPlans() {
+  return Store.getRoutines().filter((r) => r.archived);
+}
+
 export function lastDoneMap(workouts = Store.getWorkouts()) {
   const lastDone = new Map();
   workouts.forEach((w) => {
@@ -200,15 +216,16 @@ export function lastDoneMap(workouts = Store.getWorkouts()) {
   return lastDone;
 }
 
-export function nextPlan(routines = Store.getRoutines(), workouts = Store.getWorkouts()) {
+// Welcher Plan ist als Nächstes dran? Es geht der Reihe nach durch den Split:
+// Dran ist der Plan nach dem zuletzt trainierten (am Ende wieder der erste).
+// Wurde noch keiner davon trainiert, ist es der erste.
+export function nextPlan(routines = activePlans(), workouts = Store.getWorkouts()) {
   if (!routines.length) return null;
-  const lastDone = lastDoneMap(workouts);
-  const cutoff = new Date(Date.now() - 30 * DAY).toISOString();
-  const rotation = routines.filter((r) => lastDone.has(r.id) && lastDone.get(r.id) >= cutoff);
-  if (rotation.length >= 2) {
-    return rotation.reduce((a, b) => (lastDone.get(b.id) < lastDone.get(a.id) ? b : a));
-  }
-  return [...routines].sort((a, b) => (lastDone.get(a.id) || '').localeCompare(lastDone.get(b.id) || ''))[0];
+  const index = new Map(routines.map((r, i) => [r.id, i]));
+  // Neueste zuerst: der erste Treffer ist das letzte Training eines dieser Pläne
+  const last = workouts.find((w) => w.routineId && index.has(w.routineId));
+  if (!last) return routines[0];
+  return routines[(index.get(last.routineId) + 1) % routines.length];
 }
 
 // Die Muskelgruppen eines Plans, häufigste zuerst – für die Chips

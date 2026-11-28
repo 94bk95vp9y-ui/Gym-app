@@ -1,7 +1,7 @@
 // Tab „Training“: Pläne und Übungen, Detailseiten, Plan-Editor, KI-Import.
 import { Store, MUSCLE_GROUPS, REST_OPTIONS, DEFAULT_PLAN_SETS, uid } from '../core/store.js';
 import {
-  nextPlan, lastDoneMap, planMinutes, planMuscles, plannedSets, lastPerformanceMap, exerciseHistory,
+  nextPlan, activePlans, otherPlans, archivedPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, lastPerformanceMap, exerciseHistory,
 } from '../core/training.js';
 import {
   formatSet, formatSetList, formatNumber, formatRest, formatDate, relativeDay, plural, unitLabel, loadUnit,
@@ -86,9 +86,70 @@ function quickTilesHtml() {
     </div>`;
 }
 
+// Plan-Karte mit Play-Knopf; Lang drücken öffnet das Kontextmenü
+function planCardHtml(r, lastDone, isNext, index = null) {
+  return `
+        <div class="plan-card ${isNext ? 'next' : ''}" data-action="open-plan" data-menu="plan" data-id="${r.id}" role="button" tabindex="0">
+          ${index !== null ? `<span class="num-badge">${index + 1}</span>` : ''}
+          <div class="plan-card-main">
+            <div class="plan-card-title"><span>${esc(r.name)}</span>${isNext ? '<span class="tag">Als Nächstes</span>' : ''}</div>
+            <div class="plan-card-meta">${plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastLabel(lastDone, r)}</div>
+            <div class="plan-card-foot">${chips(planMuscles(r))}${readinessHtml(r)}</div>
+          </div>
+          <button class="play-btn" data-action="start-routine" data-id="${r.id}" aria-label="${esc(r.name)} starten" ${r.exerciseIds.length ? '' : 'disabled'}>${Icon.play}</button>
+        </div>`;
+}
+
+// Kopf der Plan-Liste: der aktuelle Split mit „Wechseln“
+function splitHeadHtml(plans, next) {
+  const split = Store.getActiveSplit();
+  const meta = !split ? 'Alle Pläne reihum – lege einen Split an, um sie zu ordnen'
+    : !plans.length ? 'Noch keine Pläne'
+      : `${plural(plans.length, 'Plan', 'Pläne')}${next && plans.length > 1 ? ` · nächstes: ${esc(next.name)}` : ''}`;
+  return `
+    <div class="card split-head">
+      <div class="split-head-main">
+        <span class="split-label">Aktueller Split</span>
+        <div class="split-name">${esc(split ? split.name : 'Kein Split')}</div>
+        <div class="split-meta">${meta}</div>
+      </div>
+      <button class="split-switch" data-action="${split ? 'split-switch' : 'split-new'}">${split ? `Wechseln ${Icon.chevronDown}` : 'Neuer Split'}</button>
+    </div>`;
+}
+
+function otherPlansHtml(others, lastDone) {
+  if (!others.length) return '';
+  return `
+    <div class="section">
+      <div class="section-head"><h2>Weitere Pläne</h2><span class="meta">nicht im Split</span></div>
+      <div class="list">${others.map((r) => `
+        <div class="row other-plan" data-action="open-plan" data-menu="plan" data-id="${r.id}" role="button" tabindex="0">
+          <div class="row-main"><span class="row-title">${esc(r.name)}</span>
+            <span class="row-sub">${plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastLabel(lastDone, r)}</span></div>
+          <button class="icon-btn" data-action="split-add-plan" data-id="${r.id}" aria-label="Zum Split hinzufügen">${Icon.plus}</button>
+          <button class="play-btn sm" data-action="start-routine" data-id="${r.id}" aria-label="${esc(r.name)} starten" ${r.exerciseIds.length ? '' : 'disabled'}>${Icon.play}</button>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function archiveRowHtml() {
+  const n = archivedPlans().length;
+  if (!n) return '';
+  return `
+    <div class="section">
+      <div class="list icons">
+        <button class="row" data-action="open-archive">
+          ${iconTile(Icon.archive, TINT.gray)}
+          <div class="row-main"><span class="row-title">Archiv</span></div>
+          <span class="row-value">${n}</span>${chev}
+        </button>
+      </div>
+    </div>`;
+}
+
 function plansHtml() {
-  const routines = Store.getRoutines();
-  if (!routines.length) {
+  if (!Store.getRoutines().length) {
     return `
       ${emptyState({
     icon: Icon.dumbbell,
@@ -98,23 +159,18 @@ function plansHtml() {
   })}
       ${quickTilesHtml()}`;
   }
-  const next = nextPlan(routines);
+  const plans = activePlans();
+  const next = nextPlan(plans);
   const lastDone = lastDoneMap();
   return `
-    <div class="plan-cards">
-      ${routines.map((r) => {
-    const isNext = r === next && routines.length > 1;
-    return `
-        <div class="plan-card ${isNext ? 'next' : ''}" data-action="open-plan" data-menu="plan" data-id="${r.id}" role="button" tabindex="0">
-          <div class="plan-card-main">
-            <div class="plan-card-title"><span>${esc(r.name)}</span>${isNext ? '<span class="tag">Als Nächstes</span>' : ''}</div>
-            <div class="plan-card-meta">${plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastLabel(lastDone, r)}</div>
-            <div class="plan-card-foot">${chips(planMuscles(r))}${readinessHtml(r)}</div>
-          </div>
-          <button class="play-btn" data-action="start-routine" data-id="${r.id}" aria-label="${esc(r.name)} starten" ${r.exerciseIds.length ? '' : 'disabled'}>${Icon.play}</button>
-        </div>`;
-  }).join('')}
-    </div>
+    ${splitHeadHtml(plans, next)}
+    ${plans.length ? `<div class="plan-cards">${plans.map((r, i) => planCardHtml(r, lastDone, r === next && plans.length > 1, i)).join('')}</div>` : `
+    <div class="card split-empty">
+      <p>Dieser Split hat noch keine Pläne.</p>
+      <button class="btn btn-tinted" data-action="split-edit">Split bearbeiten</button>
+    </div>`}
+    ${otherPlansHtml(otherPlans(), lastDone)}
+    ${archiveRowHtml()}
     ${quickTilesHtml()}`;
 }
 
@@ -191,10 +247,13 @@ registerPage('plan', {
           ${tag}${chev}
         </button>`;
     }).join('');
+    const inSplits = Store.getSplits().filter((x) => x.routineIds.includes(r.id)).map((x) => x.name);
     return `
       <div class="detail-head">
         <h1 class="detail-title">${esc(r.name)}</h1>
         <p class="detail-meta">${plural(r.exerciseIds.length, 'Übung', 'Übungen')}${minutes ? ` · ca. ${minutes} Min` : ''} · ${lastLabel(lastDone, r)}</p>
+        ${inSplits.length ? `<p class="detail-meta">Im Split: ${esc(inSplits.join(', '))}</p>` : ''}
+        ${r.archived ? `<div class="list" style="margin:12px 0"><div class="row"><div class="row-main"><span class="row-title">Archiviert</span><span class="row-sub">Der Plan erscheint nicht in Listen und Auswahl.</span></div><button class="btn btn-tinted btn-sm" data-action="plan-restore" data-id="${r.id}">Wiederherstellen</button></div></div>` : ''}
         ${chips(planMuscles(r, 5))}
         <button class="btn btn-primary btn-block detail-cta" data-action="start-routine" data-id="${r.id}" ${r.exerciseIds.length ? '' : 'disabled'}>${Icon.play} Training starten</button>
       </div>
@@ -361,6 +420,8 @@ export function openPlanEditor(id = null, { onSaved = null } = {}) {
     const setCounts = {};
     draft.exerciseIds.forEach((eid) => { setCounts[eid] = draft.setCounts[eid]; });
     Store.saveRoutine({ ...draft, name, setCounts });
+    // Ein neuer Plan landet hinten im aktuellen Split
+    if (!existing) Store.addToActiveSplit(draft.id);
     s.close();
     render();
     onSaved?.(draft.id);
@@ -486,7 +547,10 @@ function applyImportedPlans(resolved) {
       ids.push(item.exercise.id);
       setCounts[item.exercise.id] = item.sets;
     });
-    Store.saveRoutine({ id: plan.replaces ? plan.replaces.id : uid(), name: plan.name, exerciseIds: ids, setCounts });
+    const id = plan.replaces ? plan.replaces.id : uid();
+    Store.saveRoutine({ id, name: plan.name, exerciseIds: ids, setCounts });
+    // Neue Pläne kommen in den aktuellen Split; ersetzte behalten ihren Platz
+    if (!plan.replaces) Store.addToActiveSplit(id);
   });
 }
 
@@ -612,6 +676,18 @@ registerActions({
     onSave: (ex) => { ui.query = ''; render(); push('exercise', { id: ex.id }); },
   }),
   'plan-new': () => openPlanEditor(null, { onSaved: (id) => push('plan', { id }) }),
+  'split-switch': (el) => openSplitMenu(el),
+  'split-new': () => openSplitEditor(null),
+  'split-edit': () => { const sp = Store.getActiveSplit(); if (sp) openSplitEditor(sp.id); },
+  'split-add-plan': (el) => {
+    const split = Store.getActiveSplit();
+    if (!split) { Store.addToActiveSplit(el.dataset.id); render(); return; }
+    Store.saveSplit({ ...split, routineIds: [...split.routineIds, el.dataset.id] });
+    render();
+    toast(`Zu „${split.name}“ hinzugefügt`);
+  },
+  'open-archive': () => openArchive(),
+  'plan-restore': (el) => { const r = Store.getRoutine(el.dataset.id); if (r) archivePlan(r, false); },
   'plan-edit': (el) => openPlanEditor(el.dataset.id),
   'open-plan': (el) => push('plan', { id: el.dataset.id }),
   'open-exercise': (el) => push('exercise', { id: el.dataset.id }),
@@ -649,6 +725,8 @@ registerContextMenu('plan', (el) => {
     { label: 'Training starten', icon: Icon.play, disabled: !r.exerciseIds.length, handler: () => startRoutine(r.id) },
     { label: 'Bearbeiten', icon: Icon.pencil, handler: () => openPlanEditor(r.id) },
     { label: 'Duplizieren', icon: Icon.copy, handler: () => duplicatePlan(r) },
+    ...splitMenuItems(r),
+    { label: r.archived ? 'Wiederherstellen' : 'Archivieren', icon: r.archived ? Icon.restore : Icon.archive, handler: () => archivePlan(r, !r.archived) },
     '-',
     { label: 'Plan löschen', icon: Icon.trash, destructive: true, handler: () => deletePlan(r) },
   ];
@@ -704,7 +782,7 @@ function openTemplate(template, parent) {
         haptic(2);
         ui.seg = 'plans';
         render();
-        toast(`${plural(created.length, 'Plan', 'Pläne')} angelegt`);
+        toast(created.length ? `Split „${template.name}“ angelegt und aktiviert` : 'Keine Pläne angelegt');
       },
     } : null,
     body: `
@@ -733,8 +811,245 @@ function duplicatePlan(r) {
 async function deletePlan(r) {
   if (!(await confirmAction({ title: `„${r.name}“ löschen?`, message: 'Bisherige Trainings bleiben im Verlauf.', confirmLabel: 'Plan löschen' }))) return;
   Store.deleteRoutine(r.id);
-  render();
+  refreshPlans();
   toast('Plan gelöscht');
+}
+
+// Liste dahinter und – falls offen – das Archiv neu zeichnen
+function refreshPlans() {
+  render();
+  refreshArchive?.();
+}
+
+// „Zum aktuellen Split hinzufügen“ bzw. „Aus aktuellem Split entfernen“
+function splitMenuItems(r) {
+  const split = Store.getActiveSplit();
+  if (!split || r.archived) return [];
+  const inSplit = split.routineIds.includes(r.id);
+  return [{
+    label: inSplit ? 'Aus aktuellem Split entfernen' : 'Zum aktuellen Split hinzufügen',
+    icon: inSplit ? Icon.close : Icon.plus,
+    handler: () => {
+      Store.saveSplit({ ...split, routineIds: inSplit ? split.routineIds.filter((id) => id !== r.id) : [...split.routineIds, r.id] });
+      refreshPlans();
+      toast(inSplit ? `Aus „${split.name}“ entfernt` : `Zu „${split.name}“ hinzugefügt`);
+    },
+  }];
+}
+
+function archivePlan(r, on) {
+  Store.archiveRoutine(r.id, on);
+  refreshPlans();
+  toast(on ? 'Plan archiviert' : 'Plan wiederhergestellt');
+}
+
+// ---------- Splits ----------
+function splitSub(split) {
+  const live = split.routineIds.filter((id) => Store.getRoutine(id)).length;
+  return plural(live, 'Plan', 'Pläne');
+}
+
+function openSplitMenu(anchor) {
+  const active = Store.getActiveSplit();
+  openMenu(anchor, [
+    ...Store.getSplits().map((sp) => ({
+      label: sp.name,
+      sub: splitSub(sp),
+      checked: sp.id === active?.id,
+      handler: () => { Store.setActiveSplit(sp.id); render(); toast(`„${sp.name}“ ist jetzt aktuell`); },
+    })),
+    '-',
+    { label: 'Neuer Split', icon: Icon.plus, handler: () => openSplitEditor(null) },
+    { label: 'Splits verwalten', icon: Icon.layers, handler: () => openSplitManager() },
+  ], { title: 'Split wechseln' });
+}
+
+// Alle Splits als Liste: Antippen öffnet den Editor
+export function openSplitManager() {
+  const listHtml = () => {
+    const active = Store.getActiveSplit();
+    const splits = Store.getSplits();
+    return `
+      ${splits.length ? `<div class="list">${splits.map((sp) => `
+        <button class="row" data-split="${sp.id}">
+          <div class="row-main"><span class="row-title">${esc(sp.name)}</span><span class="row-sub">${splitSub(sp)}</span></div>
+          ${sp.id === active?.id ? '<span class="tag">Aktuell</span>' : ''}${chev}
+        </button>`).join('')}</div>` : '<p class="empty">Noch keine Splits.</p>'}
+      <button class="btn btn-tinted btn-block" data-split-new style="margin-top:12px">${Icon.plus} Neuer Split</button>
+      <p class="section-foot">Ein Split ist eine Reihenfolge von Plänen – die Karte „Als Nächstes“ geht sie der Reihe nach durch. Pläne bleiben beim Löschen eines Splits erhalten.</p>`;
+  };
+  const sheet = openSheet({ title: 'Splits', right: { label: 'Fertig', style: 'primary' }, body: listHtml() });
+  const again = () => { sheet.setBody(listHtml()); render(); };
+  sheet.body.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-split]');
+    if (row) { openSplitEditor(row.dataset.split, { onSaved: again }); return; }
+    if (e.target.closest('[data-split-new]')) openSplitEditor(null, { onSaved: again });
+  });
+  return sheet;
+}
+
+// Checkliste: Pläne wählen, die dem Split noch fehlen
+function openPlanChecklist(taken, onDone) {
+  const pool = Store.getRoutines().filter((r) => !r.archived && !taken.includes(r.id));
+  const chosen = [];
+  const label = () => (chosen.length ? `Hinzufügen (${chosen.length})` : 'Fertig');
+  const done = (s) => { s.close(); if (chosen.length) onDone(chosen); };
+  const sheet = openSheet({
+    title: 'Pläne hinzufügen',
+    full: true,
+    left: { label: 'Abbrechen' },
+    right: { label: label(), style: 'primary', action: done },
+    body: pool.length ? `<div class="list">${pool.map((r) => `
+      <button class="row pick-row" data-pick="${r.id}">
+        <div class="row-main"><span class="row-title">${esc(r.name)}</span><span class="row-sub">${plural(r.exerciseIds.length, 'Übung', 'Übungen')}</span></div>
+        <span class="check">${Icon.check}</span>
+      </button>`).join('')}</div>` : '<p class="empty">Alle Pläne sind schon im Split.</p>',
+  });
+  sheet.body.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-pick]');
+    if (!row) return;
+    const i = chosen.indexOf(row.dataset.pick);
+    if (i >= 0) chosen.splice(i, 1); else chosen.push(row.dataset.pick);
+    row.classList.toggle('taken', i < 0);
+    qs('.check', row).classList.toggle('on', i < 0);
+    sheet.setRight({ label: label(), style: 'primary', action: done });
+  });
+}
+
+// Split anlegen oder bearbeiten: Name, Pläne in Reihenfolge, „Aktueller Split“
+export function openSplitEditor(id = null, { onSaved = null } = {}) {
+  const existing = id ? Store.getSplit(id) : null;
+  const draft = existing ? { ...existing, routineIds: [...existing.routineIds] } : { id: uid(), name: '', routineIds: [] };
+  // Ein neuer Split wird gleich aktuell – dafür legt man ihn meist an
+  let makeActive = existing ? Store.getActiveSplit()?.id === existing.id : true;
+  let dirty = false;
+
+  const rowsHtml = () => (draft.routineIds.length ? draft.routineIds.map((rid, i) => {
+    const r = Store.getRoutine(rid);
+    return `
+      <div class="row edit-row" data-index="${i}">
+        <span class="drag-handle" data-drag-handle aria-label="Verschieben">${Icon.reorder}</span>
+        <div class="row-main"><span class="row-title">${esc(r ? r.name : 'Unbekannt')}</span>${r?.archived ? '<span class="row-sub">archiviert</span>' : ''}</div>
+        <button class="icon-btn remove-btn" data-remove="${i}" aria-label="Entfernen">${Icon.close}</button>
+      </div>`;
+  }).join('') : '<div class="row center"><div class="row-main"><span class="row-sub">Noch keine Pläne</span></div></div>');
+
+  const body = () => `
+    <div class="field">
+      <label class="field-label">Name</label>
+      <input class="input" data-f="name" value="${esc(draft.name)}" placeholder="z. B. Push Pull Beine" autocomplete="off" />
+    </div>
+    <label class="field-label">Pläne in Reihenfolge</label>
+    <div class="list" data-rows>${rowsHtml()}</div>
+    <button class="btn btn-tinted btn-block" data-add style="margin-top:12px">${Icon.plus} Pläne hinzufügen</button>
+    <p class="field-hint" data-hint ${draft.routineIds.length > 1 ? '' : 'hidden'}>Zum Sortieren die Zeile am Griff links ziehen. Die Karte „Als Nächstes“ folgt dieser Reihenfolge.</p>
+    <div class="section"><div class="list icons">
+      <label class="row">
+        ${iconTile(Icon.layers, TINT.blue)}
+        <div class="row-main"><span class="row-title">Aktueller Split</span></div>
+        <span class="toggle"><input type="checkbox" switch data-active ${makeActive ? 'checked' : ''} /><span class="toggle-track"></span></span>
+      </label>
+    </div></div>
+    ${existing ? `<div class="section"><div class="list"><button class="row destructive center" data-delete><div class="row-main"><span class="row-title">Split löschen</span></div></button></div><p class="section-foot">Die Pläne selbst bleiben erhalten.</p></div>` : ''}`;
+
+  const save = (s) => {
+    const nameEl = qs('[data-f="name"]', s.body);
+    const name = nameEl.value.trim();
+    if (!name) { nameEl.focus(); toast('Bitte einen Namen eingeben'); return; }
+    if (!draft.routineIds.length) { toast('Bitte mindestens einen Plan hinzufügen'); return; }
+    Store.saveSplit({ ...draft, name });
+    if (makeActive) Store.setActiveSplit(draft.id);
+    else if (existing && Store.getActiveSplit()?.id === draft.id) {
+      // „Aktuell“ abgeschaltet: ein anderer Split übernimmt, sonst bleibt dieser
+      const other = Store.getSplits().find((x) => x.id !== draft.id);
+      if (other) Store.setActiveSplit(other.id);
+    }
+    s.close();
+    render();
+    onSaved?.(draft.id);
+  };
+
+  const sheet = openSheet({
+    title: existing ? 'Split bearbeiten' : 'Neuer Split',
+    full: true,
+    left: {
+      label: 'Abbrechen',
+      action: async (s) => {
+        if (dirty && !(await confirmAction({ title: 'Änderungen verwerfen?', confirmLabel: 'Verwerfen' }))) return;
+        s.close();
+      },
+    },
+    right: { label: 'Sichern', style: 'primary', action: save },
+    body: body(),
+  });
+
+  const rows = () => qs('[data-rows]', sheet.body);
+  const repaint = () => {
+    rows().innerHTML = rowsHtml();
+    qs('[data-hint]', sheet.body).hidden = draft.routineIds.length < 2;
+  };
+  qs('[data-f="name"]', sheet.body).addEventListener('input', (e) => { draft.name = e.target.value; dirty = true; });
+  sheet.body.addEventListener('change', (e) => {
+    if (e.target.closest('[data-active]')) { makeActive = e.target.checked; dirty = true; }
+  });
+  enableReorder(rows(), {
+    row: '.edit-row',
+    onReorder: (from, to) => {
+      const [moved] = draft.routineIds.splice(from, 1);
+      draft.routineIds.splice(to, 0, moved);
+      dirty = true;
+      repaint();
+    },
+  });
+  sheet.body.addEventListener('click', async (e) => {
+    const rem = e.target.closest('[data-remove]');
+    if (rem) {
+      draft.routineIds.splice(+rem.dataset.remove, 1);
+      dirty = true;
+      repaint();
+      return;
+    }
+    if (e.target.closest('[data-add]')) {
+      openPlanChecklist(draft.routineIds, (ids) => {
+        draft.routineIds.push(...ids);
+        dirty = true;
+        repaint();
+      });
+      return;
+    }
+    if (e.target.closest('[data-delete]')) {
+      if (!(await confirmAction({ title: `„${existing.name}“ löschen?`, message: 'Die Pläne bleiben erhalten.', confirmLabel: 'Split löschen' }))) return;
+      Store.deleteSplit(existing.id);
+      sheet.close();
+      render();
+      onSaved?.(null);
+      toast('Split gelöscht');
+    }
+  });
+  return sheet;
+}
+
+// ---------- Archiv ----------
+let refreshArchive = null;
+function openArchive() {
+  const listHtml = () => {
+    const list = archivedPlans();
+    const lastDone = lastDoneMap();
+    return list.length ? `<div class="list">${list.map((r) => `
+      <div class="row" data-menu="plan" data-id="${r.id}">
+        <div class="row-main"><span class="row-title">${esc(r.name)}</span>
+          <span class="row-sub">${plural(r.exerciseIds.length, 'Übung', 'Übungen')} · ${lastLabel(lastDone, r)}</span></div>
+        <button class="btn btn-tinted btn-sm" data-action="plan-restore" data-id="${r.id}">Wiederherstellen</button>
+      </div>`).join('')}</div>
+      <p class="section-foot">Archivierte Pläne bleiben im Verlauf. Lange drücken zum Löschen.</p>` : '<p class="empty">Das Archiv ist leer.</p>';
+  };
+  const sheet = openSheet({
+    title: 'Archiv',
+    right: { label: 'Fertig', style: 'primary' },
+    body: listHtml(),
+    onClose: () => { refreshArchive = null; },
+  });
+  refreshArchive = () => sheet.setBody(listHtml());
 }
 
 async function deleteExercise(ex) {

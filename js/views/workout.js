@@ -1228,7 +1228,9 @@ function openSummary(id) {
         } else if (b.dataset.sum === 'save-plan') {
           const name = await promptDialog({ title: 'Plan speichern', message: 'Wie soll der Plan heißen?', placeholder: 'z. B. Oberkörper', confirmLabel: 'Sichern' });
           if (!name) return;
-          Store.saveRoutine(routineFromWorkout({ ...w, routineName: name }));
+          const routine = routineFromWorkout({ ...w, routineName: name });
+          Store.saveRoutine(routine);
+          Store.addToActiveSplit(routine.id); // neue Pläne landen im aktuellen Split
           b.outerHTML = '<p class="card-text done-text">Als Plan gespeichert.</p>';
           toast(`Plan „${name}“ gespeichert`);
           render();
