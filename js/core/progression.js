@@ -21,6 +21,17 @@ import { Store } from './store.js';
 const DAY = 86400000;
 
 export const REP_PRESETS = [[3, 5], [4, 6], [5, 8], [6, 10], [8, 12], [10, 15], [12, 20], [15, 25]];
+// Zur eigenen Wahl stehen mehr Bereiche bereit – auch enge wie 6–8. Die
+// automatische Anpassung (fitRange) bleibt bei den gröberen Stufen oben.
+export const REP_CHOICES = [[3, 5], [4, 6], [5, 8], [6, 8], [6, 10], [8, 10], [8, 12], [10, 12], [10, 15], [12, 15], [12, 20], [15, 20], [15, 25]];
+// Eigener Bereich aus einer Eingabe wie „6-8“, „6–8“ oder „6 bis 8“
+export function parseRange(text) {
+  const m = String(text ?? '').match(/(\d{1,2})\s*(?:-|–|—|bis)\s*(\d{1,2})/i);
+  if (!m) return null;
+  const lo = +m[1];
+  const hi = +m[2];
+  return lo >= 1 && hi > lo && hi <= 50 ? [lo, hi] : null;
+}
 export const STEP_OPTIONS = { kg: [1, 1.25, 2, 2.5, 4, 5, 7.5, 10], lb: [2.5, 5, 10, 20] };
 
 // Arbeitssätze: alles ab 90 % des schwersten Satzes. Leichtere Sätze davor

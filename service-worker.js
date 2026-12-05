@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v39';
+const CACHE = 'gym-cache-v40';
 const ASSETS = [
   './',
   './index.html',

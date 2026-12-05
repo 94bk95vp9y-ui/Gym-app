@@ -4,12 +4,13 @@
 import { Store } from '../core/store.js';
 import { formatNumber, formatWeight, unitLabel, loadUnit } from '../core/format.js';
 import {
-  REP_PRESETS, STEP_OPTIONS, ladder, repsAt, profileOf, progressionOf, levelsOf, loadOf, defaultLoad,
+  REP_CHOICES, parseRange, STEP_OPTIONS, ladder, repsAt, profileOf, progressionOf, levelsOf, loadOf, defaultLoad,
 } from '../core/progression.js';
 import { esc, registerActions } from '../ui/dom.js';
 import { Icon } from '../ui/icons.js';
 import { HAP } from '../ui/haptics.js';
-import { openMenu } from '../ui/sheet.js';
+import { openMenu, promptDialog } from '../ui/sheet.js';
+import { toast } from '../ui/toast.js';
 import { render } from '../ui/router.js';
 import { iconTile, chev, TINT } from '../ui/components.js';
 
@@ -339,14 +340,31 @@ registerActions({
     const sessions = progressionOf(ex).sessions;
     const auto = levelsOf({ ...ex, repRange: null }, profile, sessions, Store.getSettings().unit).range;
     const manual = ex.repRange;
+    const custom = manual && !REP_CHOICES.some((r) => r[0] === manual[0] && r[1] === manual[1]);
+    const askCustom = async () => {
+      const text = await promptDialog({
+        title: 'Eigener Bereich',
+        message: 'Von–bis Wiederholungen, z. B. 6-8. Sobald jeder Arbeitssatz das obere Ende schafft, gibt es mehr Gewicht.',
+        value: manual ? `${manual[0]}-${manual[1]}` : '',
+        placeholder: '6-8',
+        confirmLabel: 'Sichern',
+      });
+      if (text === null) return;
+      const r = parseRange(text);
+      if (!r) { toast('Bitte als „von-bis“ eingeben, z. B. 6-8'); return; }
+      Store.updateExercise(ex.id, { repRange: r });
+      changed(ex.id);
+    };
     openMenu(el, [
       { label: 'Automatisch', sub: `${rangeText(auto)} Wdh`, checked: !manual, handler: () => { Store.updateExercise(ex.id, { repRange: null }); changed(ex.id); } },
       '-',
-      ...REP_PRESETS.map((r) => ({
+      ...REP_CHOICES.map((r) => ({
         label: `${rangeText(r)} Wdh`,
         checked: !!manual && manual[0] === r[0] && manual[1] === r[1],
         handler: () => { Store.updateExercise(ex.id, { repRange: r }); changed(ex.id); },
       })),
+      '-',
+      { label: custom ? `Eigener: ${rangeText(manual)} Wdh` : 'Eigener Bereich …', checked: custom, icon: Icon.pencil, handler: askCustom },
     ], { title: 'Wiederholungsbereich' });
   },
   'goal-load': (el) => {
