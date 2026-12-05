@@ -239,22 +239,29 @@ function recoveryData() {
 const recoveryClass = (rec) => (g) => (rec[g]?.lastAt === null ? 'st-none' : `st-${rec[g].state}`);
 
 // Karte auf „Heute“: links die Körperkarte, rechts je Zustand die Muskeln
+// Karte auf „Heute“: oben die Aussage in einem Satz, darunter die Figur und
+// je Zustand eine Zeile – Name links, Muskeln rechts, einzeilig gekürzt
 function recoveryCardHtml() {
-  const { rec, groups } = recoveryData();
+  const { rec, groups, busy } = recoveryData();
   if (!groups.length) return '';
-  const names = (list) => `${list.slice(0, 3).join(', ')}${list.length > 3 ? ` +${list.length - 3}` : ''}`;
   const lines = ['tired', 'recovering', 'ready'].map((state) => {
     const list = groups.filter((g) => rec[g].state === state).sort((x, y) => rec[y].hoursLeft - rec[x].hoursLeft);
-    return list.length ? `<li><i class="rec-dot st-${state}"></i><span><b>${STATE_LABEL[state]}</b>${esc(names(list))}</span></li>` : '';
+    return list.length ? `<li class="st-${state}"><i class="rec-dot"></i><b>${STATE_LABEL[state]}</b><span>${esc(list.join(', '))}</span></li>` : '';
   }).join('');
+  const first = busy[0];
+  const sum = !busy.length ? 'Alle trainierten Muskeln sind bereit'
+    : busy.length === 1 ? `${first} braucht noch ca. ${hoursText(rec[first].hoursLeft)}`
+      : `${busy.length} Muskelgruppen brauchen noch Pause`;
   return `
     <button class="card recovery-card" data-action="recovery-open">
-      ${bodyMap(recoveryClass(rec), { caption: false })}
-      <span class="rc-text">
-        <span class="tile-label">Erholung</span>
+      <span class="rc-head">
+        <span class="rc-titles"><span class="card-title">Erholung</span><span class="rc-sum">${esc(sum)}</span></span>
+        <span class="row-chev">${Icon.chevronRight}</span>
+      </span>
+      <span class="rc-body">
+        ${bodyMap(recoveryClass(rec), { caption: false })}
         <ul class="rc-list">${lines}</ul>
       </span>
-      <span class="row-chev">${Icon.chevronRight}</span>
     </button>`;
 }
 

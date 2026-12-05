@@ -487,8 +487,8 @@ button.ag-cell::before { content: ""; position: absolute; inset: -4px; }
 .lv3 { --mc: color-mix(in srgb, var(--graph) 72%, var(--card)); }
 .lv4 { --mc: var(--graph); }
 .st-tired { --mc: var(--warn-strong); }
-.st-recovering { --mc: color-mix(in srgb, var(--warn-strong) 42%, var(--card)); }
-.st-ready { --mc: color-mix(in srgb, var(--success-strong) 70%, var(--card)); }
+.st-recovering { --mc: color-mix(in srgb, var(--gold-strong) 80%, var(--card)); }
+.st-ready { --mc: color-mix(in srgb, var(--success-strong) 75%, var(--card)); }
 
 .bodymap { display: flex; justify-content: center; gap: 22px; }
 .bodymap figure { margin: 0; flex: 0 1 128px; text-align: center; }
@@ -501,15 +501,19 @@ button.ag-cell::before { content: ""; position: absolute; inset: -4px; }
 .map-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--mc, var(--fill-strong)); }
 .bodymap + .map-legend + .bars { margin-top: 18px; padding-top: 16px; border-top: 0.5px solid var(--sep); }
 
-.recovery-card { display: flex; align-items: center; gap: 16px; width: 100%; padding: 14px 12px 14px 14px; text-align: left; transition: transform 0.3s var(--spring-pop); }
+.recovery-card { display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 16px 14px 16px 18px; text-align: left; transition: transform 0.3s var(--spring-pop); }
 .recovery-card:active { transform: scale(0.98); transition-duration: 0.12s; }
-.recovery-card .bodymap { gap: 2px; flex: none; }
-.recovery-card .bodymap figure { flex: 0 0 48px; }
-.rc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.rc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.rc-list li { display: flex; align-items: baseline; gap: 8px; font-size: 13.5px; line-height: 1.3; color: var(--text-2); }
-.rc-list .rec-dot { width: 8px; height: 8px; transform: translateY(-1px); }
-.rc-list b { display: block; font-size: 15px; font-weight: 650; color: var(--text); }
+.rc-head { display: flex; align-items: center; gap: 10px; }
+.rc-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rc-sum { font-size: 13.5px; color: var(--text-2); line-height: 1.35; }
+.rc-body { display: flex; align-items: center; gap: 18px; }
+.recovery-card .bodymap { gap: 6px; flex: none; }
+.recovery-card .bodymap figure { flex: 0 0 56px; }
+.recovery-card .bm-base { fill: var(--fill-strong); }
+.rc-list { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.rc-list li { display: grid; grid-template-columns: 10px auto minmax(0, 1fr); align-items: center; column-gap: 8px; font-size: 14px; line-height: 1.3; }
+.rc-list b { font-weight: 650; color: var(--text); white-space: nowrap; }
+.rc-list span { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rec-card { padding-bottom: 12px; }
 .rec-row { gap: 12px; }
 .rec-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--mc, var(--fill-strong)); }
@@ -593,7 +597,8 @@ button.ag-cell::before { content: ""; position: absolute; inset: -4px; }
   .wk-count { font-size: 34px; }
   .wk-day i { width: 30px; height: 30px; }
   .hero-time { font-size: 46px; }
-  .recovery-card .bodymap figure { flex-basis: 38px; }
+  .recovery-card .bodymap figure { flex-basis: 46px; }
+  .rc-body { gap: 12px; }
   .quick-tiles { grid-template-columns: 1fr 1fr; }
   .plan-card-title { font-size: 20px; }
   .tpl-name { font-size: 20px; }

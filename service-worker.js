@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v40';
+const CACHE = 'gym-cache-v41';
 const ASSETS = [
   './',
   './index.html',
@@ -70,8 +70,11 @@ const ASSETS = [
   './icons/icon-512-maskable.png',
 ];
 
+// Beim Installieren alles frisch vom Server holen (cache: 'reload'), nicht
+// aus dem HTTP-Cache des Browsers – sonst könnte eine neue Version mit alten
+// Dateien gemischt im Cache landen (GitHub Pages: 10 Minuten).
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -82,40 +85,30 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Code und Seite: Netzwerk zuerst, Cache nur als Offline-Reserve. Vorher war
-// es umgekehrt – dann bekam die installierte App eine neue Version immer erst
-// beim übernächsten Start zu sehen. Bilder ändern sich praktisch nie und
-// dürfen deshalb direkt aus dem Cache kommen.
-const CACHE_FIRST = /\.(png|jpg|jpeg|svg|ico|webmanifest|woff2)$/i;
-
+// Cache zuerst: die App startet sofort aus dem Speicher, auch bei schlechtem
+// Netz im Gym. Vorher fragte sie bei jedem Start jede Datei zuerst übers Netz
+// ab (bis zu 2,5 s Wartezeit je Datei).
+//
+// Neue Versionen kommen trotzdem gleich an: jede Veröffentlichung ändert
+// diese Datei (CACHE-Name). Der Browser prüft sie beim Start, installiert die
+// neue Version im Hintergrund mit allen Dateien und übernimmt sofort
+// (skipWaiting, clients.claim). Die Seite lädt sich dann einmal neu (siehe
+// main.js) und läuft ab da komplett auf der neuen Version.
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-
-  if (CACHE_FIRST.test(url.pathname)) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
-    return;
-  }
-
-  // Netz zuerst – aber höchstens 2,5 s warten, wenn eine Kopie im Cache
-  // liegt: im Gym ist das Netz oft schlecht, und die App soll trotzdem sofort
-  // starten. Die Antwort aus dem Netz aktualisiert den Cache trotzdem.
-  // cache: 'no-cache' umgeht den HTTP-Cache (GitHub Pages: 10 Minuten), damit
-  // eine neue Version nicht stückweise mit alten Dateien gemischt ankommt.
-  const network = fetch(request, { cache: 'no-cache' }).then((response) => {
-    if (response && response.ok) {
-      const clone = response.clone();
-      caches.open(CACHE).then((cache) => cache.put(request, clone));
-    }
-    return response;
-  });
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (!cached) return network.catch(() => caches.match('./index.html'));
-      const timeout = new Promise((resolve) => { setTimeout(() => resolve(cached), 2500); });
-      return Promise.race([network.catch(() => cached), timeout]);
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.ok) {
+          const clone = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      }).catch(() => (request.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
     }),
   );
 });

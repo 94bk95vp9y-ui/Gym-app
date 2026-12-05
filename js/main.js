@@ -102,8 +102,34 @@ if (storage?.persist) {
     .catch(() => {});
 }
 
+// Offline-Cache. Die App startet aus dem Cache; ist eine neue Version
+// veröffentlicht, installiert sie sich im Hintergrund und übernimmt. Dann
+// einmal neu laden, damit nicht alte und neue Dateien gemischt laufen – aber
+// nie mitten in einer Eingabe: bei offenem Blatt oder laufendem Training erst
+// beim nächsten Zurückkehren in die App (alle Daten sind ohnehin gespeichert).
 if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let pendingReload = false;
+  const busy = () => document.documentElement.classList.contains('sheet-open')
+    || document.documentElement.classList.contains('kp-open')
+    || !!document.querySelector('.focus-timer, .player');
+  const reloadNow = () => { pendingReload = false; window.location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return; // erste Installation: nichts zu tauschen
+    if (busy()) pendingReload = true; else reloadNow();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (pendingReload && document.visibilityState === 'visible' && !busy()) reloadNow();
+  });
+  window.addEventListener('sheets-closed', () => { if (pendingReload && !busy()) reloadNow(); });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+      .then((reg) => {
+        // Beim Zurückkehren in die App nach einer neuen Version schauen
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        });
+      })
+      .catch(() => {});
   });
 }
