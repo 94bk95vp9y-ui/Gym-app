@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v41';
+const CACHE = 'gym-cache-v42';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/core/plan-import.js',
   './js/core/plates.js',
   './js/core/progression.js',
+  './js/core/runs.js',
   './js/core/sound.js',
   './js/core/store.js',
   './js/core/supplements.js',
@@ -59,6 +60,7 @@ const ASSETS = [
   './js/views/history.js',
   './js/views/mobility.js',
   './js/views/picker.js',
+  './js/views/runs.js',
   './js/views/settings.js',
   './js/views/supplements.js',
   './js/views/today.js',

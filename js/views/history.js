@@ -25,13 +25,16 @@ import { milestones } from '../core/milestones.js';
 import { bodyStatsHtml } from './body.js';
 import { breaksSectionHtml } from './breaks.js';
 import { isTrainingPaused } from '../core/breaks.js';
+import { keyOf } from '../core/days.js';
+import { runDays, runStats, formatPace, pace } from '../core/runs.js';
+import { runRowHtml, runIso, openRunEditor } from './runs.js';
 import {
   chev, chips, dateBadge, emptyState, deltaPill,
 } from '../ui/components.js';
 
 const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 
-const ui = { seg: 'workouts', month: null, allMonths: false, metric: 'count', pick: null };
+const ui = { seg: 'workouts', month: null, allMonths: false, metric: 'count', pick: null, runPick: null };
 // Von „Heute“ aus direkt in die Statistik springen
 export function showStats() { ui.seg = 'stats'; ui.pick = null; }
 // Viele Jahre Training ergeben Hunderte Zeilen – die Liste zeigt erst nur die
@@ -78,16 +81,26 @@ function calendarHtml() {
     const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
     if (!byDay.has(key)) byDay.set(key, w.id);
   });
+  // Läufe: erster Lauf je Tag (zum Öffnen) und alle Lauftage (für den Punkt)
+  const runDay = runDays();
+  const runOf = new Map();
+  Store.getRuns().forEach((r) => { if (!runOf.has(r.date)) runOf.set(r.date, r.id); });
+  let monthRuns = 0;
   let cells = '';
   for (let i = 0; i < offset; i += 1) cells += '<span class="cal-day blank"></span>';
   for (let d = 1; d <= days; d += 1) {
     const id = byDay.get(`${ref.y}-${ref.m}-${d}`);
     const isToday = now.getFullYear() === ref.y && now.getMonth() === ref.m && now.getDate() === d;
     const future = new Date(ref.y, ref.m, d) > now;
+    const key = keyOf(new Date(ref.y, ref.m, d));
+    const run = runDay.has(key);
     cells += id
-      ? `<button class="cal-day hit ${isToday ? 'today' : ''}" data-action="open-workout" data-id="${id}"><span>${d}</span></button>`
-      : `<span class="cal-day ${isToday ? 'today' : ''} ${future ? 'future' : ''} ${!future && isTrainingPaused(new Date(ref.y, ref.m, d)) ? 'paused' : ''}"><span>${d}</span></span>`;
+      ? `<button class="cal-day hit ${isToday ? 'today' : ''} ${run ? 'run' : ''}" data-action="open-workout" data-id="${id}"><span>${d}</span></button>`
+      : run
+        ? `<button class="cal-day ${isToday ? 'today' : ''} run" data-action="run-open" data-id="${runOf.get(key)}" aria-label="Lauf am ${d}."><span>${d}</span></button>`
+        : `<span class="cal-day ${isToday ? 'today' : ''} ${future ? 'future' : ''} ${!future && isTrainingPaused(new Date(ref.y, ref.m, d)) ? 'paused' : ''}"><span>${d}</span></span>`;
   }
+  Store.getRuns().forEach((r) => { if (r.date.startsWith(`${ref.y}-${String(ref.m + 1).padStart(2, '0')}`)) monthRuns += 1; });
   const canForward = new Date(ref.y, ref.m + 1, 1) <= now;
   const count = Store.getWorkouts().filter((w) => {
     const d = new Date(w.startedAt);
@@ -97,7 +110,7 @@ function calendarHtml() {
     <div class="card" id="history-cal">
       <div class="cal-head">
         <div><strong>${MONTH.format(first)}</strong>
-          <div class="muted small">${plural(count, 'Training', 'Trainings')}</div></div>
+          <div class="muted small">${plural(count, 'Training', 'Trainings')}${monthRuns ? ` · ${plural(monthRuns, 'Lauf', 'Läufe')}` : ''}</div></div>
         <div class="cal-nav">
           <button data-action="history-month" data-delta="-1" aria-label="Vorheriger Monat">${Icon.chevronLeft}</button>
           <button data-action="history-month" data-delta="1" aria-label="Nächster Monat" ${canForward ? '' : 'disabled'}>${Icon.chevronRight}</button>
@@ -105,32 +118,51 @@ function calendarHtml() {
       </div>
       <div class="cal-week">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="cal-grid">${cells}</div>
+      <div class="cal-foot">
+        <span class="cal-key">${Store.getRuns().length ? '<span><i class="k-train"></i>Training</span><span><i class="k-run"></i>Lauf</span>' : ''}</span>
+        <button class="run-link" data-action="run-add">+ Lauf eintragen</button>
+      </div>
     </div>`;
 }
 
 function workoutsHtml() {
   const workouts = Store.getWorkouts();
-  if (!workouts.length) {
+  const runs = Store.getRuns();
+  if (!workouts.length && !runs.length) {
     return `${emptyState({ icon: Icon.calendar, title: 'Noch keine Trainings', text: 'Nach deinem ersten Training steht es hier – mit allen Sätzen und Rekorden.' })}${breaksSectionHtml()}`;
   }
+  // Trainings und Läufe zusammen, neueste zuerst: Sortierschlüssel „Tag Uhrzeit“
+  const pad = (n) => String(n).padStart(2, '0');
+  const items = [
+    ...workouts.map((w) => {
+      const d = new Date(w.startedAt);
+      return { w, month: `${d.getFullYear()}-${d.getMonth()}`, label: MONTH.format(d), sort: `${keyOf(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+    }),
+    ...runs.map((r) => {
+      const d = new Date(`${r.date}T12:00:00`);
+      return { r, month: `${d.getFullYear()}-${d.getMonth()}`, label: MONTH.format(d), sort: `${r.date} ${r.time || ''}` };
+    }),
+  ].sort((a, b) => b.sort.localeCompare(a.sort));
   const months = [];
-  workouts.forEach((w) => {
-    const d = new Date(w.startedAt);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    if (months[months.length - 1]?.key !== key) {
-      months.push({ key, label: MONTH.format(d), items: [] });
-    }
-    months[months.length - 1].items.push(w);
+  items.forEach((it) => {
+    if (months[months.length - 1]?.key !== it.month) months.push({ key: it.month, label: it.label, items: [] });
+    months[months.length - 1].items.push(it);
   });
   const shown = ui.allMonths ? months : months.slice(0, RECENT_MONTHS);
   const hidden = months.slice(shown.length).reduce((n, m) => n + m.items.length, 0);
+  const countText = (m) => {
+    const nw = m.items.filter((x) => x.w).length;
+    const nr = m.items.length - nw;
+    return [nw ? plural(nw, 'Training', 'Trainings') : '', nr ? plural(nr, 'Lauf', 'Läufe') : ''].filter(Boolean).join(' · ');
+  };
   return `
     <div class="section">${calendarHtml()}</div>
     ${breaksSectionHtml()}
     ${shown.map((m) => `
       <div class="section hist-month">
-        <div class="section-head"><h2>${esc(m.label)}</h2><span class="meta">${plural(m.items.length, 'Training', 'Trainings')}</span></div>
-        <div class="list">${m.items.map((w) => {
+        <div class="section-head"><h2>${esc(m.label)}</h2><span class="meta">${countText(m)}</span></div>
+        <div class="list">${m.items.map(({ w, r }) => {
+    if (r) return runRowHtml(r);
     const prs = workoutPrs(w);
     return `
           <button class="row hist-row" data-action="open-workout" data-menu="workout" data-id="${w.id}">
@@ -142,7 +174,7 @@ function workoutsHtml() {
           </button>`;
   }).join('')}</div>
       </div>`).join('')}
-    ${hidden ? `<div class="section"><button class="btn btn-plain btn-block" data-action="history-more">${HAP}Ältere anzeigen (${plural(hidden, 'Training', 'Trainings')})</button></div>` : ''}`;
+    ${hidden ? `<div class="section"><button class="btn btn-plain btn-block" data-action="history-more">${HAP}Ältere anzeigen (${plural(hidden, 'Eintrag', 'Einträge')})</button></div>` : ''}`;
 }
 
 // ---------- Statistik ----------
@@ -227,12 +259,18 @@ function activityHtml() {
     const show = i === 0 ? monthOf(Math.min(2, cols.length - 1)) === monthOf(0) : monthOf(i) !== monthOf(i - 1);
     return `<span>${show ? MONTHS[monthOf(i)] : ''}</span>`;
   }).join('');
+  // Läufe: reine Lauftage werden mint, Trainingstage mit Lauf bekommen einen Punkt
+  const runDay = runDays();
+  const runOf = new Map();
+  Store.getRuns().forEach((r) => { if (!runOf.has(r.date)) runOf.set(r.date, r.id); });
   const cells = cols.map((col) => col.map((c) => {
     if (c.future) return '<i class="ag-cell future"></i>';
-    const label = `${formatDate(c.date.toISOString())}: ${c.sets ? plural(c.sets, 'Satz', 'Sätze') : c.paused ? 'Pause' : 'kein Training'}`;
-    return c.id
-      ? `<button class="ag-cell lv${level(c.sets)} ${c.today ? 'today' : ''}" data-action="open-workout" data-id="${c.id}" aria-label="${esc(label)}"></button>`
-      : `<i class="ag-cell ${c.paused ? 'paused' : ''} ${c.today ? 'today' : ''}" aria-label="${esc(label)}"></i>`;
+    const key = keyOf(c.date);
+    const run = runDay.has(key);
+    const label = `${formatDate(c.date.toISOString())}: ${[c.sets ? plural(c.sets, 'Satz', 'Sätze') : '', run ? 'Lauf' : ''].filter(Boolean).join(' · ') || (c.paused ? 'Pause' : 'kein Training')}`;
+    if (c.id) return `<button class="ag-cell lv${level(c.sets)} ${run ? 'with-run' : ''} ${c.today ? 'today' : ''}" data-action="open-workout" data-id="${c.id}" aria-label="${esc(label)}"></button>`;
+    if (run) return `<button class="ag-cell run ${c.today ? 'today' : ''}" data-action="run-open" data-id="${runOf.get(key)}" aria-label="${esc(label)}"></button>`;
+    return `<i class="ag-cell ${c.paused ? 'paused' : ''} ${c.today ? 'today' : ''}" aria-label="${esc(label)}"></i>`;
   }).join('')).join('');
   const total = cols.flat().filter((c) => c.count).length;
   return `
@@ -244,7 +282,7 @@ function activityHtml() {
           <div class="ag-days"><span>Mo</span><span></span><span>Mi</span><span></span><span>Fr</span><span></span><span>So</span></div>
           <div class="ag-grid">${cells}</div>
         </div>
-        <div class="ag-legend"><b>${plural(total, 'Trainingstag', 'Trainingstage')}</b><span>weniger</span><i class="ag-cell"></i><i class="ag-cell lv1"></i><i class="ag-cell lv2"></i><i class="ag-cell lv3"></i><i class="ag-cell lv4"></i><span>mehr Sätze</span><i class="ag-cell paused"></i><span>Pause</span></div>
+        <div class="ag-legend"><b>${plural(total, 'Trainingstag', 'Trainingstage')}</b><span>weniger</span><i class="ag-cell"></i><i class="ag-cell lv1"></i><i class="ag-cell lv2"></i><i class="ag-cell lv3"></i><i class="ag-cell lv4"></i><span>${runDay.size ? 'mehr' : 'mehr Sätze'}</span><i class="ag-cell paused"></i><span>Pause</span>${runDay.size ? '<i class="ag-cell run"></i><span>Lauf</span>' : ''}</div>
       </div>
     </div>`;
 }
@@ -354,8 +392,57 @@ function milestonesHtml() {
     </div>`;
 }
 
+// ---------- Laufen (Statistik) ----------
+// Kacheln und 12-Wochen-Säulen in Mint; Antippen einer Säule zeigt ihre km oben
+function runsChartHtml(weekly) {
+  const vals = weekly.map((w) => w.km);
+  const past = vals.slice(0, -1).filter((v) => v > 0);
+  const avg = past.length ? past.reduce((a, c) => a + c, 0) / past.length : 0;
+  const max = Math.max(...vals, avg * 1.15, 1);
+  const pick = ui.runPick !== null && ui.runPick < weekly.length ? ui.runPick : weekly.length - 1;
+  const kmText = (v) => `${formatNumber(Math.round(v * 10) / 10)} km`;
+  const w = weekly[pick];
+  return `
+    <div class="card wchart run-chart" id="stats-runs" style="--line-f:${(avg / max).toFixed(3)}">
+      <div class="ch-head">
+        <b class="ch-value num">${esc(kmText(w.km))}</b>
+        <span class="ch-sub">${esc(weekLabel(w.from, pick === weekly.length - 1))} · ${plural(w.count, 'Lauf', 'Läufe')}${avg ? ` · Ø ${esc(kmText(avg))}` : ''}</span>
+      </div>
+      <div class="wchart-plot">
+        ${avg > 0 ? '<span class="wchart-goal"><span>Ø</span></span>' : ''}
+        ${weekly.map((x, i) => `
+          <button class="wchart-col hit ${i === weekly.length - 1 ? 'now' : ''} ${i === pick ? 'picked' : ''}" data-action="runs-pick" data-i="${i}" aria-label="${esc(weekLabel(x.from, i === weekly.length - 1))}: ${esc(kmText(x.km))}">
+            <i style="height:${x.km ? Math.max(4, (x.km / max) * 100) : 0}%"></i>
+          </button>`).join('')}
+      </div>
+      <div class="wchart-axis">${weekly.map((x, i) => `<span class="${i === pick ? 'picked' : ''}">${i === weekly.length - 1 ? 'jetzt' : (i === pick || (i % 3 === (weekly.length - 1) % 3 && Math.abs(i - pick) > 1) ? `${x.from.getDate()}.${x.from.getMonth() + 1}.` : '')}</span>`).join('')}</div>
+    </div>`;
+}
+
+function runsStatsHtml() {
+  if (!Store.getRuns().length) return '';
+  const st = runStats();
+  const km1 = (km) => formatNumber(Math.round(km * 10) / 10);
+  const val = (km, count, noun) => (km > 0 ? `${km1(km)}<small>km</small>` : `${count}<small>${noun}</small>`);
+  const fastest = st.fastest;
+  return `
+    <div class="section">
+      <div class="section-head"><h2>Laufen</h2><span class="meta">${plural(st.count, 'Lauf', 'Läufe')}</span></div>
+      <div class="tiles week-tiles run-tiles">
+        <div class="tile"><span class="tile-label">Diesen Monat</span><div class="tile-value">${val(st.thisMonth.km, st.thisMonth.count, 'Läufe')}</div><span class="tile-delta">${plural(st.thisMonth.count, 'Lauf', 'Läufe')}</span></div>
+        <div class="tile"><span class="tile-label">Gesamt</span><div class="tile-value">${val(st.km, st.count, 'Läufe')}</div><span class="tile-delta">${plural(st.count, 'Lauf', 'Läufe')}</span></div>
+        <div class="tile"><span class="tile-label">Längster Lauf</span><div class="tile-value">${st.longest ? `${formatNumber(Math.round(st.longest.km * 10) / 10)}<small>km</small>` : '—'}</div><span class="tile-delta">${st.longest ? esc(formatDayMonth(runIso(st.longest.date))) : 'noch keine Strecke'}</span></div>
+        <div class="tile"><span class="tile-label">Schnellste Pace</span><div class="tile-value">${fastest ? `${esc(formatPace(pace(fastest)).replace(/\s*\/km$/, ''))}<small>/km</small>` : '—'}</div><span class="tile-delta">${fastest ? `über ${formatNumber(Math.round(fastest.km * 10) / 10)}\u00a0km` : 'ab 3 km mit Zeit'}</span></div>
+      </div>
+      <div style="height:var(--gap)"></div>
+      ${runsChartHtml(st.weekly)}
+    </div>`;
+}
+
 function statsHtml() {
   const workouts = Store.getWorkouts();
+  // Nur Läufe, noch kein Training: die Laufstatistik allein
+  if (!workouts.length && Store.getRuns().length) return runsStatsHtml();
   if (!workouts.length) {
     return emptyState({ icon: Icon.chart, title: 'Noch keine Daten', text: 'Nach ein paar Trainings siehst du hier deine Woche, deine Kraftentwicklung und deine Rekorde.' });
   }
@@ -380,6 +467,7 @@ function statsHtml() {
       <div class="section-head"><h2>Wochenverlauf</h2><span class="meta">${WEEKS} Wochen</span></div>
       ${weeksChartHtml()}
     </div>
+    ${runsStatsHtml()}
     ${activityHtml()}
     ${lifts.length ? `
       <div class="section">
@@ -579,6 +667,12 @@ registerActions({
     haptic();
     const card = qs('#stats-weeks');
     if (card) card.outerHTML = weeksChartHtml();
+  },
+  'runs-pick': (el) => {
+    ui.runPick = +el.dataset.i;
+    haptic();
+    const card = qs('#stats-runs');
+    if (card) card.outerHTML = runsChartHtml(runStats().weekly);
   },
   'history-more': () => {
     ui.allMonths = true;

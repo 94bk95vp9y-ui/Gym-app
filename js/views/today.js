@@ -27,7 +27,9 @@ import { openPlanEditor, openTemplates, openSplitEditor } from './training.js';
 import { bodyTileHtml } from './body.js';
 import { showStats } from './history.js';
 import { openBreakEditor, endBreakNow, longDate } from './breaks.js';
-import { dayKey } from '../core/days.js';
+import { dayKey, keyOf } from '../core/days.js';
+import { runDays } from '../core/runs.js';
+import { runCardHtml, openRunEditor } from './runs.js';
 
 // Größe des Plan-Namens nach Länge: kurze Namen stehen plakativ groß
 function titleSize(name) {
@@ -204,6 +206,10 @@ function weekStripHtml() {
   const goal = info.goal; // um Pausentage verkleinert
   const streak = weekStreak(Store.getSettings().weeklyGoal);
   const letters = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+  // Lauftage der Woche: kleiner Punkt unter dem Tag (zählen nicht zum Ziel)
+  const now = new Date();
+  const runDay = runDays();
+  const hasRun = (i) => runDay.has(keyOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - info.todayIndex + i)));
   const hit = info.count >= goal;
   const left = goal - info.count;
   const daysLeft = 6 - info.todayIndex + (info.days[info.todayIndex] ? 0 : 1);
@@ -217,7 +223,7 @@ function weekStripHtml() {
         <span class="wk-count">${info.count}<small>/${goal}</small></span>
         <span class="wk-cap">Diese Woche</span>
       </span>
-      <span class="wk-days">${letters.map((l, i) => `<span class="wk-day ${info.days[i] ? 'on' : ''} ${info.pausedDays[i] && !info.days[i] ? 'paused' : ''} ${i === info.todayIndex ? 'today' : ''} ${i > info.todayIndex ? 'future' : ''}"><i>${info.days[i] ? Icon.check : info.pausedDays[i] ? '–' : ''}</i>${l}</span>`).join('')}</span>
+      <span class="wk-days">${letters.map((l, i) => `<span class="wk-day ${info.days[i] ? 'on' : ''} ${info.pausedDays[i] && !info.days[i] ? 'paused' : ''} ${i === info.todayIndex ? 'today' : ''} ${i > info.todayIndex ? 'future' : ''} ${hasRun(i) ? 'run' : ''}"><i>${info.days[i] ? Icon.check : info.pausedDays[i] ? '–' : ''}</i>${l}</span>`).join('')}</span>
       <span class="wk-foot">
         <span class="wk-plates" aria-hidden="true">${Array.from({ length: Math.max(goal, info.count) }, (_, i) => `<i class="${i < info.count ? 'on' : ''}"></i>`).join('')}</span>
         <span>${status}</span>
@@ -323,6 +329,7 @@ registerPage('today', {
     <div class="section">
       ${recoveryCardHtml()}
       <div class="tiles today-tiles">${mobilityTileHtml()}${bodyTileHtml()}</div>
+      ${runCardHtml()}
     </div>
     ${backupHtml()}`;
   },
@@ -349,6 +356,7 @@ function openWorkoutChooser(anchor) {
     ...others.map((r) => item(r, false)),
     ...(plans.length || others.length ? ['-'] : []),
     { label: 'Leeres Training', icon: Icon.plus, handler: () => startBlank() },
+    { label: 'Lauf eintragen', icon: Icon.run, handler: () => openRunEditor() },
     '-',
     { label: 'Krank melden', icon: Icon.thermo, handler: () => openBreakEditor(null, { kind: 'sick', from: dayKey(), to: null, supplements: true }) },
   ];

@@ -45,7 +45,7 @@ function side(shapes, cls) {
 
 function figure(shapes, cls, label) {
   return `
-    <svg class="bm-fig" viewBox="10 2 100 240" role="img" aria-label="${esc(label)}">
+    <svg class="bm-fig" viewBox="10 2 100 240" width="100" height="240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(label)}">
       <g class="bm-base">
         <ellipse cx="60" cy="17.5" rx="9.2" ry="11.3"/>
         <path d="M54.5 26h11l1.2 9h-13.4Z"/>
@@ -55,6 +55,9 @@ function figure(shapes, cls, label) {
     </svg>`;
 }
 
+// width/height am SVG: ohne eigene Größe rechnet Safari ein SVG als 300 px
+// breit – das Feld der Figur wird dann breiter als gedacht und die Figur
+// rückt nach rechts. Die Anzeigegröße bestimmt weiterhin das Stylesheet.
 // classOf(group) → Klassenname(n) für die Fläche, z. B. "lv3" oder "tired"
 export function bodyMap(classOf, { caption = true } = {}) {
   const cls = (g) => classOf(g) || 'lv0';

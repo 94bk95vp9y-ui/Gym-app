@@ -596,7 +596,7 @@ button.rest-label:active { background: var(--fill); }
 .note-line svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--accent-ink); }
 .note-line + .note-line { margin-top: 10px; }
 .sum-muscles { display: flex; align-items: center; gap: 18px; }
-.sum-muscles .bodymap { gap: 4px; flex: none; }
+.sum-muscles .bodymap { gap: 4px; flex: none; width: 120px; justify-content: flex-start; }
 .sum-muscles .bodymap figure { flex: 0 0 58px; }
 .sum-muscle-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--text-2); }
 .sum-muscle-list strong { font-size: 16px; font-weight: 650; color: var(--text); }

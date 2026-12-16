@@ -24,6 +24,7 @@ const KEYS = {
   bodyLog: 'gym.bodyLog',
   breaks: 'gym.breaks',
   splits: 'gym.splits',
+  runs: 'gym.runs',
 };
 
 // Geparste Werte zwischenspeichern: ein Neuaufbau der Ansicht liest dieselben
@@ -228,9 +229,9 @@ let sortedWorkouts = { source: null, sorted: [] };
 // alles überschreibt. Gibt eine Fehlermeldung zurück oder null.
 export function validateBackup(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return 'Die Datei enthält keine Gym-Sicherung.';
-  const known = ['exercises', 'routines', 'workouts', 'settings', 'supplements', 'supplementLog', 'mobilityLog', 'bodyLog', 'breaks', 'splits'];
+  const known = ['exercises', 'routines', 'workouts', 'settings', 'supplements', 'supplementLog', 'mobilityLog', 'bodyLog', 'breaks', 'splits', 'runs'];
   if (!known.some((k) => k in data)) return 'Die Datei enthält keine Gym-Sicherung.';
-  const lists = ['exercises', 'routines', 'workouts', 'supplements', 'mobilityLog', 'bodyLog', 'breaks', 'splits'];
+  const lists = ['exercises', 'routines', 'workouts', 'supplements', 'mobilityLog', 'bodyLog', 'breaks', 'splits', 'runs'];
   if (lists.some((k) => k in data && !Array.isArray(data[k]))) return 'Die Sicherung ist beschädigt.';
   if ((data.exercises || []).some((e) => !e || !e.id || typeof e.name !== 'string')) return 'Die Übungen in der Sicherung sind beschädigt.';
   if ((data.routines || []).some((r) => !r || !r.id || !Array.isArray(r.exerciseIds))) return 'Die Pläne in der Sicherung sind beschädigt.';
@@ -246,6 +247,7 @@ export function validateBackup(data) {
   if ('supplementLog' in data && data.supplementLog && Object.values(data.supplementLog).some((d) => !d || typeof d !== 'object')) return 'Die Supplement-Daten in der Sicherung sind beschädigt.';
   if ((data.bodyLog || []).some((x) => !x || typeof x.day !== 'string' || !(x.weight > 0))) return 'Das Körpergewicht in der Sicherung ist beschädigt.';
   if ((data.breaks || []).some((b) => !b || !b.id || typeof b.from !== 'string' || typeof b.kind !== 'string' || !(b.to === null || b.to === undefined || typeof b.to === 'string'))) return 'Die Pausen in der Sicherung sind beschädigt.';
+  if ((data.runs || []).some((r) => !r || !r.id || typeof r.date !== 'string')) return 'Die Läufe in der Sicherung sind beschädigt.';
   if ('settings' in data && (typeof data.settings !== 'object' || Array.isArray(data.settings))) return 'Die Einstellungen in der Sicherung sind beschädigt.';
   if ('supplementLog' in data && (typeof data.supplementLog !== 'object' || Array.isArray(data.supplementLog))) return 'Die Supplement-Daten in der Sicherung sind beschädigt.';
   return null;
@@ -539,6 +541,25 @@ export const Store = {
     write(KEYS.breaks, Store.getBreaks().filter((b) => b.id !== id));
   },
 
+  // ---------- Läufe ----------
+  // { id, date: 'JJJJ-MM-TT', time: 'HH:MM'|null, km, seconds, place, feel, note },
+  // neueste zuerst (Datum, dann Uhrzeit). Das Datum ist ein schlichter
+  // Kalendertag – kein Tageswechsel um 4 Uhr wie bei den Supplements.
+  getRuns() {
+    return read(KEYS.runs, []);
+  },
+  saveRun(run) {
+    const list = [...Store.getRuns()];
+    const i = list.findIndex((r) => r.id === run.id);
+    if (i >= 0) list[i] = run;
+    else list.push(run);
+    list.sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''));
+    write(KEYS.runs, list);
+  },
+  deleteRun(id) {
+    write(KEYS.runs, Store.getRuns().filter((r) => r.id !== id));
+  },
+
   // ---------- Einstellungen ----------
   getSettings() {
     return { ...DEFAULT_SETTINGS, ...read(KEYS.settings, DEFAULT_SETTINGS) };
@@ -593,6 +614,7 @@ export const Store = {
       bodyLog: Store.getBodyLog(),
       breaks: Store.getBreaks(),
       splits: Store.getSplits(),
+      runs: Store.getRuns(),
     };
   },
   importAll(data) {
@@ -605,6 +627,8 @@ export const Store = {
     if (Array.isArray(data.mobilityLog)) write(KEYS.mobilityLog, data.mobilityLog);
     if (Array.isArray(data.bodyLog)) write(KEYS.bodyLog, data.bodyLog);
     if (Array.isArray(data.breaks)) write(KEYS.breaks, data.breaks);
+    if (Array.isArray(data.runs)) write(KEYS.runs, data.runs);
+    else remove(KEYS.runs);
     // Splits gehören zum Backup; fehlen sie (ältere Sicherung), bleiben keine
     // Splits der alten Daten stehen und die Migration baut einen neuen
     if (Array.isArray(data.splits)) write(KEYS.splits, data.splits);

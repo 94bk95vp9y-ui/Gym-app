@@ -24,6 +24,18 @@ danach auch offline.
   belastet, erholt sich, bereit; Antippen zeigt Details und die Faustregel
 - Mobility als Karte, Hinweis auf eine fällige Sicherung
 
+**Läufe**
+- Nur eintragen, nicht aufzeichnen: Das Laufen selbst (GPS, Puls) bleibt in
+  deiner Lauf-App. Hier steht, wann du gelaufen bist – optional mit Uhrzeit,
+  Strecke, Zeit (Pace rechnet die App), Gefühl, Draußen/Laufband und Notiz
+- „Lauf eintragen“ über die Karte „Laufen“ auf Heute, das Menü der Hauptkarte
+  oder den Kalender im Verlauf; „Heute“ ist vorgewählt
+- Lauftage zeigen einen mintfarbenen Punkt in Woche und Kalender, Läufe stehen
+  zwischen den Trainings in der Liste; die Statistik hat einen Abschnitt
+  „Laufen“ (Monat, Gesamt, längster Lauf, schnellste Pace, Kilometer je Woche)
+- Läufe zählen nicht zum Wochenziel und nicht zur Serie; sie sind Teil der
+  Sicherung
+
 **Pausen (krank, Urlaub)**
 - „Krank melden“ im Menü der Hauptkarte oder „Pause eintragen“ im Verlauf
   (Trainings): Zeitraum, Art, optional offenes Ende und Notiz
@@ -198,6 +210,7 @@ js/core/                Daten und Logik ohne Oberfläche
   plates.js             Scheibenrechner, Aufwärmsätze
   insights.js           Wochenreihen, Aktivität, Gesamtzahlen, Bestwerte
   milestones.js         Meilensteine über alle Trainings
+  runs.js               Läufe: Pace, Wochen- und Gesamtwerte, Lauftage
   templates.js          Plan-Vorlagen
   supplements.js        Tage, Serie, Vorrat, Erinnerungen
   days.js               Tagesschlüssel (Tageswechsel 4 Uhr), geteilt von Supplements und Pausen
@@ -208,7 +221,7 @@ js/ui/                  Router (Übergänge, Wisch-zurück), Sheets und Menüs,
                         Zahlenfeld, Wischen-zum-Löschen, Haptik, Diagramme,
                         Körperkarte, Konfetti, Teilen-Bild, Icons, Bausteine
 js/views/               Heute, Training, Workout, Supplements, Verlauf,
-                        Pausen, Einstellungen, Mobility
+                        Pausen, Läufe, Einstellungen, Mobility
 js/mobility/            Routinen, Player, 3D-Figur (three.js), Modell-Skinning (skin.js)
 models/figure.glb       3D-Modell der Figur
 service-worker.js       Offline-Cache
