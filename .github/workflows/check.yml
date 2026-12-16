@@ -1,0 +1,33 @@
+# Prüft jede Änderung: Lint, Logik-Tests, Service-Worker-Liste und – bei Pull
+# Requests – ob der CACHE-Name hochgezählt wurde. Baut nichts: die App wird
+# so, wie sie im Repository liegt, von GitHub Pages ausgeliefert.
+name: Prüfen
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: Service Worker
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            npm run check:sw -- --base "origin/${{ github.base_ref }}"
+          else
+            npm run check:sw
+          fi
