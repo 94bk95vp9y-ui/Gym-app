@@ -1,2 +1,4 @@
 .DS_Store
 node_modules/
+# Screenshots aus npm run smoke
+.smoke/

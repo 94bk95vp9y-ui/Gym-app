@@ -196,6 +196,8 @@ js/core/                Daten und Logik ohne Oberfläche
   progression.js        Steigerungs-Ziele (Doppelprogression, Plateau, Pause)
   muscles.js            Muskel-Anteile je Übung, Sätze pro Muskel, Erholung
   plates.js             Scheibenrechner, Aufwärmsätze
+  fatigue.js            Vorbelastung: Vergleich nur unter ähnlicher Ermüdung
+  sound.js              synthetisierte Töne (Web Audio)
   insights.js           Wochenreihen, Aktivität, Gesamtzahlen, Bestwerte
   milestones.js         Meilensteine über alle Trainings
   templates.js          Plan-Vorlagen
@@ -212,7 +214,23 @@ js/views/               Heute, Training, Workout, Supplements, Verlauf,
 js/mobility/            Routinen, Player, 3D-Figur (three.js), Modell-Skinning (skin.js)
 models/figure.glb       3D-Modell der Figur
 service-worker.js       Offline-Cache
+tests/, scripts/        Logik-Tests und Entwicklungswerkzeuge (siehe unten)
+docs/                   Architektur, Datenmodell, offene Punkte
 ```
+
+## Entwicklung
+
+Die App braucht keinen Build. Für Prüfungen und Tests (Node 22+):
+
+```bash
+npm install      # nur Entwicklungswerkzeuge
+npm start        # http://localhost:8080
+npm run check    # Lint, Service-Worker-Prüfung, Logik-Tests
+npm run bump     # nach jeder Änderung an App-Dateien: Cache-Version hochzählen
+```
+
+Details, Regeln und Fallstricke: [CLAUDE.md](CLAUDE.md) und
+[docs/](docs/ARCHITEKTUR.md).
 
 ## Herkunft des 3D-Modells
 
