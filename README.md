@@ -158,6 +158,15 @@ danach auch offline.
   Haptik, Töne (mit „Ton testen“ und optional auch bei Stumm-Schalter)
 - Sicherung erstellen/wiederherstellen (JSON), Erinnerung an die Sicherung
 
+## Design „Glut“ (zweites Erscheinungsbild)
+
+- In den Einstellungen unter Darstellung → Design: „Luft“ oder „Glut“
+- Glut: Blauschwarz und Petrol, darin glühendes Orange bis Rot wie flüssiges
+  Licht, feines Filmkorn; immer dunkel, eigene Farben (css/theme-glut.css)
+- Eigenes App-Icon (icons/icon-glut.svg). iOS übernimmt ein Icon nur beim
+  Hinzufügen zum Home-Bildschirm: nach dem Umstellen die App entfernen und
+  neu hinzufügen – vorher eine Sicherung erstellen
+
 ## Gestaltung („Luft“)
 
 - Weich, hell, farbig: weiße Karten mit runden Ecken und weichen Schatten,

@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Design „Glut“ – zweites Erscheinungsbild neben „Luft“
+   Tiefes Blauschwarz, Petrol im Dunst, darin glühendes Orange bis Rot wie
+   flüssiges Licht; über allem ein feines Filmkorn. Immer dunkel.
+   Aktiv über <html data-design="glut"> (theme.js setzt Farben und Stimmung).
+
+   Leistung: Wellen und Korn liegen als ruhiger Hintergrund in jeder Seite
+   (.screen) – nichts davon bewegt sich oder wird beim Scrollen neu
+   gerechnet. Karten sind halbdurchsichtig über diesem Grund, ohne
+   Weichzeichner.
+   ========================================================================== */
+
+:root[data-design="glut"] {
+  --bg: #0b0e13;
+  --bg-elev: #121a1f;
+  --card: rgba(17, 26, 31, 0.9);
+  --raised: #141e23;
+  --fill: rgba(150, 200, 205, 0.09);
+  --fill-strong: rgba(150, 200, 205, 0.17);
+  --text: #f6eee8;
+  --text-2: #9fb2b4;
+  --text-3: #5d7174;
+  --sep: rgba(170, 220, 225, 0.09);
+  --sep-strong: rgba(170, 220, 225, 0.17);
+  --line: rgba(170, 220, 225, 0.08);
+
+  --accent: #ff7a3d;
+  --accent-2: #e2432c;
+  --accent-ink: #ff9a62;
+  --graph: #ff8a4c;
+  --on-accent: #ffffff;
+  --accent-tint: rgba(255, 122, 61, 0.16);
+  --accent-soft: rgba(255, 122, 61, 0.1);
+  --grad: linear-gradient(135deg, #f59a52 0%, #e8592f 52%, #b5302a 100%);
+
+  --success: #5fd6b0;
+  --success-strong: #3fc39a;
+  --success-tint: rgba(63, 195, 154, 0.16);
+  --danger: #ff6a5c;
+  --danger-strong: #ff6a5c;
+  --warn: #ffb36b;
+  --warn-strong: #ff9d4f;
+  --warn-tint: rgba(255, 157, 79, 0.16);
+  --gold: #ffcf6b;
+  --gold-strong: #ffc04d;
+  --gold-tint: rgba(255, 192, 77, 0.16);
+  --indigo: #6fc3c9;
+  --indigo-text: #8fd6db;
+
+  /* Pastellflächen werden zu getönten Glutflächen */
+  --p-blue: #15282d;
+  --p-violet: #2a1a1b;
+  --p-mint: #13282a;
+  --p-peach: #2c1e17;
+  --p-pink: #2b1717;
+  --p-yellow: #29230f;
+
+  --glass: rgba(14, 21, 25, 0.9);
+  --glass-solid: rgba(16, 24, 28, 0.97);
+  --glass-edge: rgba(255, 255, 255, 0.07);
+  --glass-line: rgba(170, 220, 225, 0.1);
+  --glass-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.7), 0 1px 4px rgba(0, 0, 0, 0.4);
+  --pill: rgba(170, 220, 225, 0.1);
+  --shadow-card: inset 0 0 0 1px var(--line);
+  --shadow-float: 0 20px 48px rgba(0, 0, 0, 0.7);
+  --backdrop: rgba(4, 6, 8, 0.66);
+  --dim: rgba(0, 0, 0, 0.45);
+
+  /* Der Grund: Wellen aus weichen Ellipsen plus Filmkorn */
+  --glut-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Wellen nur am Rand – in der Mitte, wo die Karten liegen, bleibt es
+     dunkel und ruhig */
+  --glut-waves:
+    radial-gradient(42% 16% at 104% 4%, rgba(226, 67, 44, 0.42), transparent 72%),
+    radial-gradient(60% 10% at 80% 9%, rgba(245, 145, 80, 0.22), transparent 70%),
+    radial-gradient(40% 22% at -8% 24%, rgba(43, 106, 110, 0.32), transparent 72%),
+    radial-gradient(36% 22% at 112% 62%, rgba(214, 49, 42, 0.32), transparent 72%),
+    radial-gradient(70% 14% at 20% 100%, rgba(245, 140, 80, 0.2), transparent 72%),
+    radial-gradient(90% 30% at 0% 92%, rgba(28, 68, 72, 0.42), transparent 72%);
+  color-scheme: dark;
+}
+
+/* Jede Seite trägt den Grund selbst – beim Seitenwechsel schiebt sich so
+   eine vollständige Seite über die andere */
+:root[data-design="glut"] body,
+:root[data-design="glut"] .screen,
+:root[data-design="glut"] #workout-root .workout,
+:root[data-design="glut"] .player {
+  background: var(--glut-grain), var(--glut-waves), var(--bg);
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+}
+:root[data-design="glut"] .edge {
+  background: linear-gradient(to bottom, rgba(11, 14, 19, 0.96) 0%, rgba(11, 14, 19, 0.7) 55%, transparent 100%);
+}
+:root[data-design="glut"] .bottom-chrome::before {
+  background: linear-gradient(to top, rgba(11, 14, 19, 0.92) 0%, rgba(11, 14, 19, 0.6) 46%, transparent 100%);
+}
+:root[data-design="glut"] .w-bar,
+:root[data-design="glut"] .w-segs { background: rgba(11, 14, 19, 0.88); }
+
+/* Blätter: deckend, mit einem Hauch Glut von unten */
+:root[data-design="glut"] .sheet {
+  background: var(--glut-grain), radial-gradient(90% 40% at 100% 100%, rgba(232, 69, 44, 0.18), transparent 70%), #0f1519;
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+}
+:root[data-design="glut"] .sheet-footer { background: #0f1519; }
+:root[data-design="glut"] .group-head { background: #0f1519; }
+
+/* Hauptkarte und Zusammenfassung: glühende Fläche mit Korn */
+:root[data-design="glut"] .hero:not(.calm):not(.pause),
+:root[data-design="glut"] .finish-head:not(.gold) {
+  background:
+    var(--glut-grain),
+    radial-gradient(70% 70% at 100% 100%, rgba(110, 16, 18, 0.7), transparent 70%),
+    radial-gradient(60% 55% at 0% 0%, rgba(255, 170, 100, 0.25), transparent 70%),
+    linear-gradient(135deg, #ee7a3e 0%, #dc4a2c 50%, #9c2a26 100%);
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+}
+/* Pause groß: dunkler Grund, die Glut sitzt im Ring */
+:root[data-design="glut"] .focus-timer {
+  background:
+    var(--glut-grain),
+    radial-gradient(65% 38% at 50% 44%, rgba(226, 67, 44, 0.5), transparent 72%),
+    radial-gradient(90% 30% at 100% 0%, rgba(245, 145, 80, 0.28), transparent 70%),
+    radial-gradient(90% 30% at 0% 100%, rgba(28, 68, 72, 0.6), transparent 72%),
+    #0b0e13;
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+}
+:root[data-design="glut"] .focus-timer .ft-actions .primary { background: var(--grad); color: #fff; }
+:root[data-design="glut"] .hero:not(.calm):not(.pause) {
+  box-shadow: 0 24px 50px -22px rgba(232, 80, 44, 0.75), inset 0 0 0 1px rgba(255, 210, 170, 0.18);
+}
+
+/* Karten bekommen eine feine helle Kante wie Licht auf Glas */
+:root[data-design="glut"] .card,
+:root[data-design="glut"] .list,
+:root[data-design="glut"] .tile,
+:root[data-design="glut"] .plan-card,
+:root[data-design="glut"] .week,
+:root[data-design="glut"] .ex-card {
+  box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.05), inset 0 0 0 1px var(--line);
+}
+/* Listenzeilen tragen selbst die Kartenfarbe – sonst doppelt übereinander */
+:root[data-design="glut"] .list .row,
+:root[data-design="glut"] .list .swipe-body { background: transparent; }
+:root[data-design="glut"] .swipe-body { background: #141e23; }
+:root[data-design="glut"] .set-row.done { background: color-mix(in srgb, #3fc39a 15%, #141e23); }
+:root[data-design="glut"] .set-row.editing { background: color-mix(in srgb, #ff7a3d 8%, #141e23); }
+
+/* Leisten unten: dunkles Glas mit Glutkante */
+:root[data-design="glut"] .tabbar,
+:root[data-design="glut"] .live-bar {
+  background: rgba(13, 19, 23, 0.94);
+  box-shadow: inset 0 1px 0 rgba(255, 210, 170, 0.07), 0 0 0 1px var(--line), 0 16px 36px -12px rgba(0, 0, 0, 0.8);
+}
+:root[data-design="glut"] .keypad,
+:root[data-design="glut"] .rest { background: #121a1f; }
+
+:root[data-design="glut"] .plan-card.next { background: #241a16; }
+/* Die weißen Lichtflecken aus „Luft“ würden die Glut verwässern */
+:root[data-design="glut"] .hero:not(.calm):not(.pause)::before,
+:root[data-design="glut"] .finish-head:not(.gold)::before { display: none; }
+:root[data-design="glut"] .hero .btn-hero { color: #d4462b; }

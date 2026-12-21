@@ -123,10 +123,13 @@ registerPage('settings', {
 
       <div class="section-label">Darstellung</div>
       <div class="list icons">
+        ${stackedRow(Icon.sun, TINT.orange, 'Design', `${seg('design', [{ value: 'luft', label: 'Luft' }, { value: 'glut', label: 'Glut' }], s.design === 'glut' ? 'glut' : 'luft', { wide: true })}
+          <p class="field-hint" style="margin:8px 2px 0">${s.design === 'glut' ? 'Glut: Blauschwarz mit glühendem Orange und Filmkorn, immer dunkel. Für das passende App-Icon die App vom Home-Bildschirm entfernen und neu hinzufügen (vorher sichern).' : 'Luft: hell oder dunkel, Akzentfarbe frei wählbar.'}</p>`)}
+        ${s.design === 'glut' ? '' : `
         ${stackedRow(Icon.moon, TINT.indigo, 'Erscheinungsbild', seg('theme', [{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'system', label: 'Wie iPhone' }], s.theme, { wide: true }))}
         ${stackedRow(Icon.palette, TINT.pink, 'Akzentfarbe', `<div class="swatches">${ACCENTS.map((a) => `
             <button class="swatch ${s.accent === a.id ? 'active' : ''}" data-action="set-accent" data-id="${a.id}" aria-label="${a.label}"
-              style="background:${dark ? a.dark : a.light}"><span style="color:${onColor(dark ? a.dark : a.light)}">${s.accent === a.id ? Icon.check : ''}</span></button>`).join('')}</div>`)}
+              style="background:${dark ? a.dark : a.light}"><span style="color:${onColor(dark ? a.dark : a.light)}">${s.accent === a.id ? Icon.check : ''}</span></button>`).join('')}</div>`)}`}
         ${toggleRow('solidBars', 'Transparenz reduzieren', 'Leisten und Menüs undurchsichtig statt Glas', s.solidBars, Icon.layers, TINT.gray)}
         ${toggleRow('haptics', 'Haptik', 'Kurzes Klopfen beim Abhaken und Tippen', s.haptics, Icon.haptic, TINT.purple)}
         ${toggleRow('sound', 'Töne', 'Beim Abhaken, bei Rekorden und am Ende der Pause', s.sound, Icon.voiceOn, TINT.red)}

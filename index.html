@@ -24,14 +24,17 @@
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/views.css" />
   <link rel="stylesheet" href="css/workout.css" />
+  <link rel="stylesheet" href="css/theme-glut.css" />
   <!-- Hell/Dunkel schon vor dem ersten Bild setzen, sonst blitzt es kurz auf. -->
   <script>
     try {
       var s = JSON.parse(localStorage.getItem('gym.settings') || '{}');
       var theme = s.v >= 3 ? s.theme : (s.theme === 'dark' ? 'dark' : 'system');
       var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      if (s.design === 'glut') { dark = true; document.documentElement.dataset.design = 'glut'; }
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#0c0d13' : '#f5f6fb';
+      document.querySelector('meta[name="theme-color"]').content = s.design === 'glut' ? '#0b0e13' : dark ? '#0c0d13' : '#f5f6fb';
+      if (s.design === 'glut') document.querySelector('link[rel="apple-touch-icon"]').href = 'icons/apple-touch-icon-glut.png';
     } catch (e) { /* ohne Einstellungen: wie das Gerät */ }
   </script>
 </head>

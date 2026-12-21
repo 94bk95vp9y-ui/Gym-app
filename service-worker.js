@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v42';
+const CACHE = 'gym-cache-v43';
 const ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,10 @@ const ASSETS = [
   './css/components.css',
   './css/views.css',
   './css/workout.css',
+  './css/theme-glut.css',
+  './manifest-glut.webmanifest',
+  './icons/apple-touch-icon-glut.png',
+  './icons/icon-glut-192.png',
   './js/core/breaks.js',
   './js/core/catalog.js',
   './js/core/days.js',

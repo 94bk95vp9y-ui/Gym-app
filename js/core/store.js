@@ -104,6 +104,9 @@ const DEFAULT_SETTINGS = {
   progressiveOverload: true,
   keepAwake: true,
   theme: 'system', // 'light' | 'dark' | 'system'
+  // Erscheinungsbild: 'luft' (hell/dunkel, Akzentfarbe wählbar) oder 'glut'
+  // (immer dunkel, eigene Farben)
+  design: 'luft',
   accent: 'blue',
   sound: true,
   soundVolume: 0.6,

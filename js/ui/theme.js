@@ -10,12 +10,32 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+// App-Icon je Design. iOS liest es nur beim Hinzufügen zum Home-Bildschirm –
+// wer das Icon wechseln will, fügt die App nach dem Umstellen neu hinzu.
+const ICONS = {
+  luft: { touch: 'icons/apple-touch-icon.png', manifest: 'manifest.webmanifest' },
+  glut: { touch: 'icons/apple-touch-icon-glut.png', manifest: 'manifest-glut.webmanifest' },
+};
+
 export function applyTheme() {
   const s = Store.getSettings();
-  const dark = s.theme === 'dark' || (s.theme === 'system' && darkQuery.matches);
+  const glut = s.design === 'glut';
+  const dark = glut || s.theme === 'dark' || (s.theme === 'system' && darkQuery.matches);
   const docEl = document.documentElement;
   docEl.dataset.theme = dark ? 'dark' : 'light';
+  docEl.dataset.design = glut ? 'glut' : 'luft';
   docEl.classList.toggle('solid-bars', !!s.solidBars);
+  const icons = ICONS[glut ? 'glut' : 'luft'];
+  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icons.touch);
+  document.querySelector('link[rel="manifest"]')?.setAttribute('href', icons.manifest);
+  if (glut) {
+    // Glut bringt ihre Farben selbst mit (css/theme-glut.css) – die
+    // Akzentfarbe aus „Luft“ darf sie nicht überschreiben
+    ['--accent', '--accent-2', '--accent-ink', '--graph', '--on-accent'].forEach((k) => docEl.style.removeProperty(k));
+    docEl.dataset.accent = 'glut';
+    setStatusBar('#0b0e13');
+    return;
+  }
   const accent = ACCENTS.find((a) => a.id === s.accent) || ACCENTS[0];
   const color = dark ? accent.dark : accent.light;
   docEl.dataset.accent = accent.id;
@@ -28,7 +48,10 @@ export function applyTheme() {
   // Weiße Schrift auf der Akzentfläche – nur Graphit ist im Dunkeln hell
   docEl.style.setProperty('--on-accent', dark && accent.id === 'graphite' ? '#14161f' : '#ffffff');
   // Statusleiste in der Farbe des Hintergrunds
-  const bg = getComputedStyle(docEl).getPropertyValue('--bg').trim() || (dark ? '#0c0d13' : '#f5f6fb');
+  setStatusBar(getComputedStyle(docEl).getPropertyValue('--bg').trim() || (dark ? '#0c0d13' : '#f5f6fb'));
+}
+
+function setStatusBar(bg) {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => {
     if (i === 0) { m.removeAttribute('media'); m.content = bg; } else m.remove();
   });
