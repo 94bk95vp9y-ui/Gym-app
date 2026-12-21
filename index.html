@@ -9,11 +9,20 @@
   <!-- iOS Home-Screen / PWA -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <!-- Nicht "black-translucent": iOS macht die Web-Ansicht dann kürzer, hängt
-       sie aber oben an – der fehlende Streifen landet unten, wo die Tableiste
-       sitzt. Mit "default" beginnt die Seite unter der Statusleiste und reicht
-       bis zur echten Unterkante. -->
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <!-- Statusleiste: „Luft“ nimmt "default" – die Seite beginnt unter der
+       Statusleiste, iOS malt dahinter einen hellen Streifen. „Glut“ ist immer
+       dunkel und nimmt "black-translucent": die Seite reicht bis unter die
+       Uhrzeit, kein heller Balken. iOS liest diese Angabe beim Hinzufügen zum
+       Home-Bildschirm; sie wird hier vor dem ersten Bild geschrieben, damit sie
+       zum gewählten Design passt. Ob die Ansicht dann unten zu kurz ist,
+       gleicht main.js aus (calibrateSafeArea). -->
+  <script>
+    (function () {
+      var style = 'default';
+      try { if (JSON.parse(localStorage.getItem('gym.settings') || '{}').design === 'glut') style = 'black-translucent'; } catch (e) { /* Standard */ }
+      document.write('<meta name="apple-mobile-web-app-status-bar-style" content="' + style + '" />');
+    }());
+  </script>
   <meta name="apple-mobile-web-app-title" content="Gym" />
   <meta name="theme-color" content="#f5f6fb" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
