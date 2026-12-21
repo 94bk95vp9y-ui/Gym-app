@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v46';
+const CACHE = 'gym-cache-v47';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,8 @@ const ASSETS = [
   './css/views.css',
   './css/workout.css',
   './css/theme-glut.css',
+  './img/glut-grain.png',
+  './img/glut-waves.jpg',
   './manifest-glut.webmanifest',
   './icons/apple-touch-icon-glut2.png',
   './icons/icon-glut2-192.png',
@@ -100,13 +102,17 @@ self.addEventListener('activate', (event) => {
 // neue Version im Hintergrund mit allen Dateien und übernimmt sofort
 // (skipWaiting, clients.claim). Die Seite lädt sich dann einmal neu (siehe
 // main.js) und läuft ab da komplett auf der neuen Version.
+// Cache einmal öffnen und behalten statt bei jeder Datei neu zu suchen
+let opened = null;
+const cacheReady = () => { opened = opened || caches.open(CACHE); return opened; };
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    cacheReady().then((cache) => cache.match(request, { ignoreSearch: true })).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         if (response && response.ok) {

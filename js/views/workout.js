@@ -103,7 +103,7 @@ export async function startBlank() {
 // während der Animation gleich rund: ein wechselnder Radius müsste die ganze
 // Fläche bei jedem Bild neu zeichnen.
 const ZOOM_CORNER = '40px';
-const ZOOM_MS = 520;
+const ZOOM_MS = 420;
 
 function zoomFrames(rect) {
   const vw = window.innerWidth;
@@ -146,7 +146,9 @@ export function openWorkout({ instant = false, from = null } = {}) {
   }
   startTicker();
   requestWakeLock();
-  render();
+  // Die Seite darunter ist verdeckt und wird beim Minimieren ohnehin neu
+  // gezeichnet – hier würde das nur den Start der Animation verzögern
+  if (instant) render();
 }
 
 export function minimizeWorkout() {
@@ -1529,7 +1531,8 @@ function openField(ei, si, field) {
   });
   document.documentElement.classList.add('kp-open');
   requestAnimationFrame(() => {
-    document.documentElement.style.setProperty('--kp-h', `${Math.round(keypadHeight())}px`);
+    const h = Math.round(keypadHeight());
+    if (h !== W.kpH) { W.kpH = h; document.documentElement.style.setProperty('--kp-h', `${h}px`); }
     revealRow(ei, si);
   });
   markEditing(true);

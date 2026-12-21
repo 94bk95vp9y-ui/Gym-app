@@ -94,7 +94,15 @@ function ensureShell() {
   tabbar = qs('.tabbar', chrome);
   liveSlot = qs('#live-slot', chrome);
   // Höhe der schwebenden Leisten unten – der Inhalt braucht so viel Luft
-  const measure = () => document.documentElement.style.setProperty('--chrome-h', `${Math.round(chrome.getBoundingClientRect().height)}px`);
+  // Nur bei echter Änderung schreiben: eine Variable an der Wurzel lässt den
+  // Browser die Stile der ganzen Seite neu bestimmen
+  let chromeH = 0;
+  const measure = () => {
+    const h = Math.round(chrome.getBoundingClientRect().height);
+    if (h === chromeH) return;
+    chromeH = h;
+    document.documentElement.style.setProperty('--chrome-h', `${h}px`);
+  };
   if ('ResizeObserver' in window) new ResizeObserver(measure).observe(chrome);
   measure();
   enableSwipeBack();
@@ -121,7 +129,16 @@ const ERROR_HTML = `
     <button class="btn btn-tinted" data-action="open-settings">Einstellungen</button>
   </div>`;
 
+// Wohin die Seite, die gerade aufgebaut wird, gleich scrollt. Lange Seiten
+// bauen damit erst nur den sichtbaren Anfang auf – außer es geht zurück an
+// eine Stelle weiter unten, dann muss alles schon da sein.
+let restoring = 0;
+export function restoredScroll() { return restoring; }
+
 function buildScreen(entry, { tab = nav.tab, depth = nav.stacks[nav.tab].length } = {}) {
+  const screenKey = keyOf(entry, tab, depth);
+  restoring = active?.isConnected && active.dataset.key === screenKey
+    ? qs('.content', active).scrollTop : (scrollMemo.get(screenKey) || 0);
   const page = pages[entry.id];
   const params = entry.params || {};
   const pushed = depth > 0;
@@ -135,7 +152,7 @@ function buildScreen(entry, { tab = nav.tab, depth = nav.stacks[nav.tab].length 
   const el = document.createElement('div');
   el.className = `screen ${pushed ? 'is-pushed' : 'is-root'} ${footer ? 'has-footer' : ''}`;
   el.dataset.page = entry.id;
-  el.dataset.key = keyOf(entry, tab, depth);
+  el.dataset.key = screenKey;
   el.innerHTML = `
     <div class="edge" aria-hidden="true"></div>
     <header class="topbar">
@@ -162,13 +179,14 @@ function activate(el, scrollTop = 0) {
   qsa('.content#content', stage).forEach((c) => c.removeAttribute('id'));
   const content = qs('.content', el);
   content.id = 'content';
-  content.scrollTop = scrollTop;
+  // Nur wenn nötig: das Setzen und Lesen erzwingt sofort ein Layout
+  if (scrollTop > 0) content.scrollTop = scrollTop;
   // Titel mittig, aber nie unter den Knöpfen
   const bar = qs('.topbar', el);
   placeTitle(bar, qs('.nav-title', bar), qs('.nav-left', bar), qs('.nav-right', bar));
   const threshold = el.classList.contains('is-pushed') ? 24 : 44;
   const onScroll = () => el.classList.toggle('scrolled', content.scrollTop > threshold);
-  onScroll();
+  if (scrollTop > 0) onScroll();
   content.addEventListener('scroll', onScroll, { passive: true });
   active = el;
   const entry = current();
@@ -223,7 +241,7 @@ export function render() {
 }
 
 // ---------- Übergänge ----------
-const NAV_MS = 520;
+const NAV_MS = 420;
 const PARALLAX = -0.3;
 
 function dimLayer(el) {

@@ -17,7 +17,7 @@ import {
 import { esc, qs, registerActions } from '../ui/dom.js';
 import { Icon } from '../ui/icons.js';
 import { haptic, HAP } from '../ui/haptics.js';
-import { registerPage, push, pop, render } from '../ui/router.js';
+import { registerPage, push, pop, render, restoredScroll } from '../ui/router.js';
 import { confirmAction, promptDialog, registerContextMenu, openSheet } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { sparkline } from '../ui/chart.js';
@@ -125,7 +125,24 @@ function calendarHtml() {
     </div>`;
 }
 
-function workoutsHtml() {
+// Die Liste baut sich in zwei Schritten auf: erst Kalender und die ersten
+// beiden Monate (mehr passt nicht auf den Bildschirm), der Rest nach dem
+// Seitenwechsel. So startet der Übergang sofort.
+const FIRST_MONTHS = 2;
+let restHtml = null;
+function fillRest() {
+  const build = restHtml;
+  if (!build) return;
+  setTimeout(() => {
+    if (restHtml !== build) return; // inzwischen neu gezeichnet
+    restHtml = null;
+    const slot = qs('#history-body #hist-rest');
+    if (slot) slot.outerHTML = build();
+  }, 420);
+}
+
+function workoutsHtml({ lazy = false } = {}) {
+  restHtml = null;
   const workouts = Store.getWorkouts();
   const runs = Store.getRuns();
   if (!workouts.length && !runs.length) {
@@ -155,10 +172,7 @@ function workoutsHtml() {
     const nr = m.items.length - nw;
     return [nw ? plural(nw, 'Training', 'Trainings') : '', nr ? plural(nr, 'Lauf', 'Läufe') : ''].filter(Boolean).join(' · ');
   };
-  return `
-    <div class="section">${calendarHtml()}</div>
-    ${breaksSectionHtml()}
-    ${shown.map((m) => `
+  const monthsHtml = (list) => list.map((m) => `
       <div class="section hist-month">
         <div class="section-head"><h2>${esc(m.label)}</h2><span class="meta">${countText(m)}</span></div>
         <div class="list">${m.items.map(({ w, r }) => {
@@ -173,8 +187,17 @@ function workoutsHtml() {
             </div>${chev}
           </button>`;
   }).join('')}</div>
-      </div>`).join('')}
+      </div>`).join('');
+  const first = lazy ? FIRST_MONTHS : shown.length;
+  const tail = () => `${monthsHtml(shown.slice(first))}
     ${hidden ? `<div class="section"><button class="btn btn-plain btn-block" data-action="history-more">${HAP}Ältere anzeigen (${plural(hidden, 'Eintrag', 'Einträge')})</button></div>` : ''}`;
+  const later = shown.length > first;
+  if (later) restHtml = tail;
+  return `
+    <div class="section">${calendarHtml()}</div>
+    ${breaksSectionHtml()}
+    ${monthsHtml(shown.slice(0, first))}
+    ${later ? '<div id="hist-rest"></div>' : tail()}`;
 }
 
 // ---------- Statistik ----------
@@ -502,7 +525,8 @@ function statsHtml() {
 
 registerPage('history', {
   title: 'Verlauf',
-  render: () => `${segHtml()}<div id="history-body">${ui.seg === 'workouts' ? workoutsHtml() : statsHtml()}</div>`,
+  render: () => `${segHtml()}<div id="history-body">${ui.seg === 'workouts' ? workoutsHtml({ lazy: restoredScroll() <= 0 }) : statsHtml()}</div>`,
+  mount: () => fillRest(),
 });
 
 // ---------- Ein Training ----------
@@ -652,7 +676,8 @@ registerActions({
     const seg = qs('#history-seg');
     seg.style.setProperty('--i', ui.seg === 'workouts' ? 0 : 1);
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === el));
-    qs('#history-body').innerHTML = ui.seg === 'workouts' ? workoutsHtml() : statsHtml();
+    qs('#history-body').innerHTML = ui.seg === 'workouts' ? workoutsHtml({ lazy: true }) : statsHtml();
+    if (ui.seg === 'workouts') fillRest();
   },
   'stats-metric': (el) => {
     if (ui.metric === el.dataset.metric) return;

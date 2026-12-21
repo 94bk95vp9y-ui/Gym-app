@@ -184,6 +184,14 @@ danach auch offline.
   unsichtbaren Schalter – Safari bietet Web-Apps keine Vibration an)
 - „Bewegung reduzieren“ wird respektiert
 
+## Leistung – worauf achten
+
+- Neue JS-Dateien in `service-worker.js` (ASSETS) **und** in `index.html`
+  (`modulepreload`) eintragen
+- Kein `backdrop-filter` über scrollendem Inhalt, keine SVG-Filter als
+  Hintergrund (Wellen und Korn von „Glut“ sind fertige Bilder in `img/`)
+- Variablen an der Wurzel (`--kp-h`, `--chrome-h`) nur bei Änderung schreiben
+
 ## Hosting auf GitHub Pages
 
 1. **Settings → Pages** öffnen.

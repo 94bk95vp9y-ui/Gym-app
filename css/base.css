@@ -23,6 +23,9 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { opacity: 0.4; cursor: default; }
+/* Tippen wirkt sofort: ohne diese Angabe wartet Safari kurz, ob ein zweiter
+   Tipp zum Hineinzoomen folgt – spürbar im Zahlenfeld */
+button, [data-action], [role="button"], label, input, select { touch-action: manipulation; }
 button, .tabbar, .topbar, .row, .set-headrow, .seg, .tile, .plan-card, .hero, .keypad, .menu, .week { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 a { color: var(--accent-ink); text-decoration: none; }
 svg { display: block; }
