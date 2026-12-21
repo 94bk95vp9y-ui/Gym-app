@@ -26,8 +26,8 @@
       try { glut = JSON.parse(localStorage.getItem('gym.settings') || '{}').design === 'glut'; } catch (e) { /* Standard */ }
       document.write(
         '<meta name="apple-mobile-web-app-status-bar-style" content="' + (glut ? 'black-translucent' : 'default') + '" />'
-        + '<link rel="apple-touch-icon" sizes="180x180" href="' + (glut ? 'icons/apple-touch-icon-glut.png' : 'icons/apple-touch-icon.png') + '" />'
-        + '<link rel="icon" href="' + (glut ? 'icons/icon-glut-192.png' : 'icons/icon-192.png') + '" />'
+        + '<link rel="apple-touch-icon" sizes="180x180" href="' + (glut ? 'icons/apple-touch-icon-glut2.png' : 'icons/apple-touch-icon.png') + '" />'
+        + '<link rel="icon" href="' + (glut ? 'icons/icon-glut2-192.png' : 'icons/icon-192.png') + '" />'
         + '<link rel="manifest" href="' + (glut ? 'manifest-glut.webmanifest' : 'manifest.webmanifest') + '" />'
       );
     }());

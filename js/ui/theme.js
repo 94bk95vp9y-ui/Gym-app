@@ -14,7 +14,7 @@ function hexToRgb(hex) {
 // wer das Icon wechseln will, fügt die App nach dem Umstellen neu hinzu.
 const ICONS = {
   luft: { touch: 'icons/apple-touch-icon.png', manifest: 'manifest.webmanifest' },
-  glut: { touch: 'icons/apple-touch-icon-glut.png', manifest: 'manifest-glut.webmanifest' },
+  glut: { touch: 'icons/apple-touch-icon-glut2.png', manifest: 'manifest-glut.webmanifest' },
 };
 
 export function applyTheme() {
