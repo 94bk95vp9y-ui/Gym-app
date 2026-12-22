@@ -9,29 +9,13 @@
   <!-- iOS Home-Screen / PWA -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <!-- Statusleiste: „Luft“ nimmt "default" – die Seite beginnt unter der
-       Statusleiste, iOS malt dahinter einen hellen Streifen. „Glut“ ist immer
-       dunkel und nimmt "black-translucent": die Seite reicht bis unter die
-       Uhrzeit, kein heller Balken. iOS liest diese Angabe beim Hinzufügen zum
-       Home-Bildschirm; sie wird hier vor dem ersten Bild geschrieben, damit sie
-       zum gewählten Design passt. Ob die Ansicht dann unten zu kurz ist,
-       gleicht main.js aus (calibrateSafeArea). -->
-  <!-- Icon und Manifest ebenso: iOS nimmt beim Hinzufügen das Icon aus dem
-       geladenen Dokument. Stehen die Verweise schon so im Quelltext, wie das
-       Design sie braucht, gibt es kein Nachziehen per Skript, das iOS
-       übersehen könnte. -->
-  <script>
-    (function () {
-      var glut = false;
-      try { glut = JSON.parse(localStorage.getItem('gym.settings') || '{}').design === 'glut'; } catch (e) { /* Standard */ }
-      document.write(
-        '<meta name="apple-mobile-web-app-status-bar-style" content="' + (glut ? 'black-translucent' : 'default') + '" />'
-        + '<link rel="apple-touch-icon" sizes="180x180" href="' + (glut ? 'icons/apple-touch-icon-glut2.png' : 'icons/apple-touch-icon.png') + '" />'
-        + '<link rel="icon" href="' + (glut ? 'icons/icon-glut2-192.png' : 'icons/icon-192.png') + '" />'
-        + '<link rel="manifest" href="' + (glut ? 'manifest-glut.webmanifest' : 'manifest.webmanifest') + '" />'
-      );
-    }());
-  </script>
+  <!-- "default": die Seite beginnt unter der Statusleiste, iOS malt dahinter
+       einen Streifen in #f5f6fb. Alle hellen Designs beginnen oben genau in
+       diesem Ton – so geht die Seite nahtlos in die Uhrzeile über. -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-2.png" />
+  <link rel="icon" href="icons/icon2-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <meta name="apple-mobile-web-app-title" content="Gym" />
   <meta name="theme-color" content="#f5f6fb" />
   <link rel="stylesheet" href="css/tokens.css" />
@@ -39,7 +23,7 @@
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/views.css" />
   <link rel="stylesheet" href="css/workout.css" />
-  <link rel="stylesheet" href="css/theme-glut.css" />
+  <link rel="stylesheet" href="css/designs.css" />
   <!-- Alle Module gleich anfordern statt Ebene für Ebene (jede Ebene des
        Import-Baums kostet sonst eine eigene Runde). Neue Dateien hier
        ergänzen; fehlt eine, lädt sie nur später. -->
@@ -99,11 +83,15 @@
   <script>
     try {
       var s = JSON.parse(localStorage.getItem('gym.settings') || '{}');
-      var theme = s.v >= 3 ? s.theme : (s.theme === 'dark' ? 'dark' : 'system');
+      var design = s.lightDesigns ? s.design : 'seide';
+      var theme = design !== 'luft' ? 'light' : s.v >= 3 ? s.theme : (s.theme === 'dark' ? 'dark' : 'system');
       var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-      if (s.design === 'glut') { dark = true; document.documentElement.dataset.design = 'glut'; }
-      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-      document.querySelector('meta[name="theme-color"]').content = s.design === 'glut' ? '#0b0e13' : dark ? '#0c0d13' : '#f5f6fb';
+      var h = new Date().getHours(), root = document.documentElement;
+      root.dataset.theme = dark ? 'dark' : 'light';
+      root.dataset.design = design;
+      root.dataset.phase = h >= 5 && h < 11 ? 'morgen' : h >= 11 && h < 17 ? 'tag' : h >= 17 && h < 22 ? 'abend' : 'nacht';
+      root.classList.add('boot');
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#0c0d13' : '#f5f6fb';
     } catch (e) { /* ohne Einstellungen: wie das Gerät */ }
   </script>
 </head>

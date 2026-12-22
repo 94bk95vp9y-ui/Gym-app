@@ -4,7 +4,7 @@
 // unten, damit er nicht vor dem Training im Weg ist.
 import { Store } from '../core/store.js';
 import {
-  nextPlan, activePlans, otherPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, workoutProgress, workoutDoneSets, workoutVolume, workoutDuration,
+  nextPlan, planArt, activePlans, otherPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, workoutProgress, workoutDoneSets, workoutVolume, workoutDuration,
   weekInfo, weekStreak, isSameDay, workoutPrs,
 } from '../core/training.js';
 import { progressionOf } from '../core/progression.js';
@@ -59,7 +59,7 @@ function heroHtml() {
   if (active) {
     const p = workoutProgress(active);
     return `
-      <div class="hero live">
+      <div class="hero live ${planArt(active.routineId)}">
         <div class="hero-top"><span class="hero-label"><span class="live-dot"></span>Training läuft</span></div>
         <div class="hero-time" id="live-time">${elapsedLabel(active.startedAt)}</div>
         <div class="hero-meta">${esc(active.routineName || 'Freies Training')} · ${p.done} von ${plural(p.total, 'Satz', 'Sätzen')}</div>
@@ -149,7 +149,7 @@ function heroHtml() {
   const count = exercises.length;
   const sets = exercises.reduce((n, ex) => n + plannedSets(plan, ex.id), 0);
   return `
-    <div class="hero">
+    <div class="hero ${planArt(plan.id)}">
       <div class="hero-top">
         <span class="hero-label fit">Nächstes Training${split ? ` · ${esc(shortName(split.name))}` : ''}</span>
         <button class="hero-switch" data-action="choose-workout">Wechseln ${Icon.chevronDown}</button>

@@ -1,0 +1,506 @@
+/* ==========================================================================
+   Helle Designs neben „Luft“: Seide, Linie, Sorbet, Garten
+   Aktiv über <html data-design="…"> (theme.js). Jedes setzt zuerst die
+   Farben und Formen aus tokens.css neu und passt dann wenige Bausteine an.
+
+   Gemeinsame Regeln
+   · Die Oberkante jeder Seite ist #f5f6fb – der Ton, den iOS hinter die
+     Uhrzeit malt. So ist kein Streifen zu sehen.
+   · Hintergründe sind fertige Bilder und stehen still: kein Weichzeichner,
+     keine Dauerbewegung, nichts wird beim Scrollen neu gerechnet.
+   ========================================================================== */
+
+:root[data-design="seide"], :root[data-design="linie"],
+:root[data-design="sorbet"], :root[data-design="garten"] {
+  --strip: #f5f6fb;
+  color-scheme: light;
+}
+
+/* Seitengrund als eigene Ebene hinter dem Inhalt */
+:root:is([data-design="seide"], [data-design="garten"]) .screen::before,
+:root:is([data-design="seide"], [data-design="garten"]) #workout-root .workout::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--page-art) top center / 100% 100% no-repeat;
+}
+:root:is([data-design="seide"], [data-design="garten"]) #workout-root .workout { isolation: isolate; }
+/* Karten sind leicht durchscheinend – Zeilen darin dürfen den Ton nicht
+   doppeln, Wischzeilen müssen decken */
+:root:is([data-design="seide"], [data-design="garten"]) .list .row { background: transparent; }
+:root:is([data-design="seide"], [data-design="garten"]) .list button.row:active { background: var(--fill); }
+:root:is([data-design="seide"], [data-design="garten"]) .swipe-body { background: var(--raised); }
+:root:is([data-design="seide"], [data-design="garten"]) .set-row.done { background: color-mix(in srgb, var(--success-strong) 11%, var(--raised)); }
+:root:is([data-design="seide"], [data-design="garten"]) .set-row.editing { background: color-mix(in srgb, var(--accent) 6%, var(--raised)); }
+:root:is([data-design="seide"], [data-design="garten"]) .ctx-preview { background: var(--raised); }
+
+/* ==========================================================================
+   SEIDE – fließendes Licht
+   Oben liegt eine Stoffbahn aus Licht, die mit der Tageszeit wechselt:
+   morgens Aprikose und Blau, tagsüber Himmel, abends Flieder und Sonne,
+   nachts kühles Mondlicht. Jeder Plan trägt sein eigenes Motiv. Alles andere
+   ist Weiß und Tinte – die Bilder haben die Bühne für sich.
+   ========================================================================== */
+:root[data-design="seide"] {
+  --bg: #f5f6fb;
+  --card: rgba(255, 255, 255, 0.84);
+  --fill: #eceff7;
+  --fill-strong: #dde2ee;
+  --text: #10162b;
+  --text-2: #59617c;
+  --text-3: #9aa1b8;
+  --sep: rgba(16, 22, 60, 0.08);
+  --sep-strong: rgba(16, 22, 60, 0.15);
+  --line: rgba(16, 22, 60, 0.05);
+  --accent: #2f62ea;
+  --accent-2: #5f8df8;
+  --accent-ink: #2450cf;
+  --graph: #2f62ea;
+  --accent-tint: rgba(47, 98, 234, 0.1);
+  --accent-soft: rgba(255, 255, 255, 0.95);
+  --p-blue: #e6eefd;
+  --p-violet: #ecE9fc;
+  --p-mint: #e0f3f0;
+  --p-peach: #fdebe0;
+  --p-pink: #fbe6ec;
+  --p-yellow: #fcf2d9;
+  --shadow-card: 0 1px 1px rgba(16, 22, 60, 0.04), 0 10px 24px -16px rgba(30, 44, 110, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+  --r-hero: 34px;
+  --r-card: 28px;
+  --font-d: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --page-art: url("../img/seide-tag.jpg");
+  --share-1: #1f49c4;
+  --share-2: #d97f63;
+}
+:root[data-design="seide"][data-phase="morgen"] { --page-art: url("../img/seide-morgen.jpg"); }
+:root[data-design="seide"][data-phase="abend"] { --page-art: url("../img/seide-abend.jpg"); }
+:root[data-design="seide"][data-phase="nacht"] { --page-art: url("../img/seide-nacht.jpg"); }
+
+[data-design="seide"] .art-1 { --art: url("../img/seide-1.jpg"); --veil: 0.36; --art-glow: rgba(47, 98, 234, 0.5); }
+[data-design="seide"] .art-2 { --art: url("../img/seide-2.jpg"); --veil: 0.32; --art-glow: rgba(184, 66, 124, 0.48); }
+[data-design="seide"] .art-3 { --art: url("../img/seide-3.jpg"); --veil: 0.14; --art-glow: rgba(24, 122, 96, 0.45); }
+[data-design="seide"] .art-4 { --art: url("../img/seide-4.jpg"); --veil: 0.28; --art-glow: rgba(90, 69, 204, 0.48); }
+[data-design="seide"] .art-5 { --art: url("../img/seide-5.jpg"); --veil: 0.3; --art-glow: rgba(15, 127, 149, 0.45); }
+
+/* Titel groß und ruhig, direkt auf dem Licht */
+[data-design="seide"] .page-head { padding: 10px 4px 20px; }
+[data-design="seide"] .large-title { font-size: 46px; font-weight: 700; letter-spacing: -0.042em; line-height: 1; }
+[data-design="seide"] .page-kicker { font-size: 14px; font-weight: 600; color: rgba(16, 22, 43, 0.68); margin-bottom: 6px; }
+[data-design="seide"] .detail-title { font-size: 38px; font-weight: 700; letter-spacing: -0.035em; }
+[data-design="seide"] .section-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; }
+[data-design="seide"] :is(.tile-value, .ch-value, .lift-value, .stat b, .wk-count, .bw-value, .sum-stats b, .hero-stats b) { font-weight: 700; letter-spacing: -0.035em; }
+
+[data-design="seide"] :is(.tile-value, .ch-value, .lift-value, .stat b, .bw-value, .sum-stats b) small { letter-spacing: 0; }
+[data-design="seide"] .run-card :is(.run-add, .play-btn, button[data-action="run-add"]) { background: var(--text); color: #fff; }
+
+/* Woche ohne Karte: schwebt frei auf dem Stoff */
+[data-design="seide"] .week { background: none; box-shadow: none; padding: 0 4px 2px; margin-bottom: 18px; gap: 14px 20px; }
+[data-design="seide"] .wk-count { font-size: 44px; }
+[data-design="seide"] .wk-count small { color: rgba(16, 22, 43, 0.42); }
+[data-design="seide"] .wk-cap { color: rgba(16, 22, 43, 0.66); }
+[data-design="seide"] .wk-day { color: rgba(16, 22, 43, 0.6); }
+[data-design="seide"] .wk-day i { background: rgba(255, 255, 255, 0.62); }
+[data-design="seide"] .wk-day.on i { background: var(--text); color: #fff; }
+[data-design="seide"] .wk-day.future i { background: rgba(255, 255, 255, 0.34); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.85); }
+[data-design="seide"] .wk-day.today:not(.on) i { background: rgba(255, 255, 255, 0.85); box-shadow: inset 0 0 0 2px var(--text); }
+[data-design="seide"] .wk-foot { border-top: 0; padding-top: 0; color: rgba(16, 22, 43, 0.7); }
+[data-design="seide"] .wk-streak { color: #8c3f00; }
+
+/* Hauptkarte: das Motiv des Plans, groß wie ein Plakat */
+[data-design="seide"] .hero:not(.calm):not(.pause) {
+  padding: 22px;
+  background:
+    linear-gradient(180deg, rgb(8 12 44 / var(--veil, 0.3)) 0%, rgb(8 12 44 / calc(var(--veil, 0.3) * 0.85)) 45%, rgba(8, 12, 44, 0.32) 100%),
+    var(--art, url("../img/seide-1.jpg")) center / cover;
+  box-shadow: 0 30px 50px -28px var(--art-glow, rgba(47, 98, 234, 0.5)), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+[data-design="seide"] .hero:not(.calm):not(.pause)::before,
+[data-design="seide"] .finish-head:not(.gold)::before { display: none; }
+[data-design="seide"] .hero-title { font-size: 54px; font-weight: 700; letter-spacing: -0.045em; line-height: 0.98; }
+[data-design="seide"] .hero-title.len-m { font-size: 42px; line-height: 1; }
+[data-design="seide"] .hero-title.len-l { font-size: 32px; letter-spacing: -0.035em; line-height: 1.04; }
+[data-design="seide"] .hero-body { margin-top: 22px; }
+[data-design="seide"] .hero-map { width: 124px; margin-top: -4px; }
+/* Weicher dunkler Hof: hält kleine Schrift auch auf hellen Falten lesbar */
+[data-design="seide"] .hero:not(.calm):not(.pause) :is(.hero-label, .hero-meta, .hero-title, .hero-focus, .hero-switch, .chip) { color: #fff; text-shadow: 0 0 12px rgba(8, 12, 44, 0.5), 0 1px 2px rgba(8, 12, 44, 0.28); }
+[data-design="seide"] .hero:not(.calm):not(.pause) :is(.hero-switch, .chip) { background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+[data-design="seide"] .hero-time { font-size: 76px; font-weight: 700; letter-spacing: -0.05em; margin-top: 18px; }
+[data-design="seide"] .btn-hero { color: var(--text); font-weight: 650; letter-spacing: -0.015em; box-shadow: 0 14px 26px -14px rgba(4, 8, 36, 0.6); }
+[data-design="seide"] .hero.calm .hero-title { font-size: 40px; }
+[data-design="seide"] .hero.pause .hero-title { font-size: 36px; }
+
+/* Tinte statt Farbe für Knöpfe: ein klarer Kontrast zum Stoff */
+[data-design="seide"] .btn-primary { background: var(--text); box-shadow: 0 14px 24px -14px rgba(16, 22, 43, 0.65); }
+[data-design="seide"] .sheet-hbtn.primary { background: var(--text); }
+[data-design="seide"] .check-row.taken .check, [data-design="seide"] .check.on { background: var(--text); border-color: var(--text); }
+[data-design="seide"] .cal-day.hit > span { background: var(--text); color: #fff; }
+
+/* Tableiste: weiße Kapsel, die Auswahl als Tintentropfen */
+[data-design="seide"] .tabbar { background: rgba(255, 255, 255, 0.96); box-shadow: 0 0 0 0.5px rgba(16, 22, 60, 0.06), 0 18px 36px -14px rgba(24, 36, 100, 0.34), 0 2px 6px rgba(24, 36, 100, 0.06); }
+[data-design="seide"] .tab-pill { background: var(--text); }
+[data-design="seide"] .tab.active { color: #fff; }
+
+/* Pläne: das Motiv als Medaillon mit der Nummer */
+[data-design="seide"] .plan-card .num-badge {
+  align-self: stretch;
+  width: 54px;
+  height: auto;
+  min-height: 84px;
+  margin: -4px 4px -4px -6px;
+  border-radius: 20px;
+  background: linear-gradient(rgba(8, 12, 44, 0.12), rgba(8, 12, 44, 0.12)), var(--art) center / cover;
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  box-shadow: 0 12px 20px -12px var(--art-glow);
+}
+[data-design="seide"] .plan-card-title { font-size: 23px; font-weight: 700; letter-spacing: -0.03em; }
+[data-design="seide"] .plan-card.next { background: #fff; box-shadow: var(--shadow-card), 0 0 0 2px var(--text); }
+[data-design="seide"] .plan-card.next .play-btn { background: var(--text); color: #fff; }
+[data-design="seide"] .plan-card .play-btn { background: var(--fill); color: var(--text); }
+[data-design="seide"] .plan-card.next .play-btn { background: var(--text); color: #fff; }
+[data-design="seide"] .plan-card .tag { background: var(--text); color: #fff; }
+
+/* Training läuft, große Pause, Zusammenfassung */
+[data-design="seide"] .w-bar, [data-design="seide"] .w-segs { background: transparent; }
+[data-design="seide"] .w-seg { background: rgba(16, 22, 60, 0.14); }
+[data-design="seide"] .w-segs::after { background: rgba(16, 22, 60, 0.06); }
+[data-design="seide"] .w-title #w-timer { letter-spacing: -0.03em; }
+[data-design="seide"] .w-finish { background: var(--text); color: #fff; }
+[data-design="seide"] .ex-card { background: rgba(255, 255, 255, 0.92); }
+[data-design="seide"] .ex-name { font-weight: 700; letter-spacing: -0.025em; }
+[data-design="seide"] .ex-card.current .ex-state { background: var(--text); }
+[data-design="seide"] .finish-head:not(.gold) { background: linear-gradient(rgba(8, 12, 44, 0.24), rgba(8, 12, 44, 0.24)), var(--art, url("../img/seide-1.jpg")) center / cover; }
+[data-design="seide"] .finish-head h3 { font-size: 42px; font-weight: 700; letter-spacing: -0.042em; line-height: 1; }
+[data-design="seide"] .focus-timer { background: linear-gradient(rgba(8, 12, 44, 0.24), rgba(8, 12, 44, 0.34)), var(--art, url("../img/seide-1.jpg")) center / cover; }
+[data-design="seide"] .focus-timer::before { display: none; }
+[data-design="seide"] .ft-time { letter-spacing: -0.05em; font-weight: 700; }
+[data-design="seide"] .ft-actions .primary { color: var(--text); }
+[data-design="seide"] .live-bar { background: rgba(255, 255, 255, 0.97); }
+[data-design="seide"] .live-go { background: var(--text); box-shadow: none; }
+
+/* Auftakt beim Öffnen: der Stoff kommt zur Ruhe, dann steigen Titel, Woche
+   und Karte nacheinander auf. Läuft einmal beim Start (Klasse .boot). */
+[data-design="seide"].boot .screen::before { animation: seide-in 1.5s cubic-bezier(0.16, 1, 0.3, 1) both; transform-origin: 60% 20%; }
+[data-design="seide"].boot .screen.fresh .content > * { animation: seide-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+[data-design="seide"].boot .screen.fresh .content > :nth-child(1) { animation-delay: 0.08s; }
+[data-design="seide"].boot .screen.fresh .content > :nth-child(2) { animation-delay: 0.16s; }
+[data-design="seide"].boot .screen.fresh .content > :nth-child(3) { animation-delay: 0.26s; }
+[data-design="seide"].boot .screen.fresh .content > :nth-child(n+4) { animation-delay: 0.38s; }
+[data-design="seide"].boot .tabbar { animation: seide-rise 0.9s 0.34s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@keyframes seide-in { from { opacity: 0; transform: scale(1.22) translateY(-3%); } }
+@keyframes seide-rise { from { opacity: 0; transform: translateY(34px); } }
+
+/* ==========================================================================
+   LINIE – reduziert
+   Weiß, Schwarz, feine Linien, viel Luft. Keine Schatten, kaum Rundung. Ein
+   einziges Signalrot zeigt, was heute zählt.
+   ========================================================================== */
+:root[data-design="linie"] {
+  --bg: #ffffff;
+  --card: #ffffff;
+  --fill: #f3f3f4;
+  --fill-strong: #dededf;
+  --text: #0b0b0c;
+  --text-2: #6a6a6e;
+  --text-3: #a5a5a9;
+  --sep: rgba(0, 0, 0, 0.09);
+  --sep-strong: rgba(0, 0, 0, 0.2);
+  --line: rgba(0, 0, 0, 0.1);
+  --accent: #0b0b0c;
+  --accent-2: #0b0b0c;
+  --accent-ink: #0b0b0c;
+  --graph: #0b0b0c;
+  --accent-tint: #ececed;
+  --accent-soft: #ffffff;
+  --grad: #0b0b0c;
+  --signal: #f03a1f;
+  --p-blue: #ffffff; --p-violet: #ffffff; --p-mint: #ffffff; --p-peach: #ffffff; --p-pink: #ffffff; --p-yellow: #ffffff;
+  --shadow-card: inset 0 0 0 1px rgba(0, 0, 0, 0.13);
+  --r-hero: 6px;
+  --r-card: 6px;
+  --r-btn: 6px;
+  --r-input: 6px;
+  --r-field: 4px;
+  --r-sheet: 14px;
+  --gap: 10px;
+  --pad: 16px;
+  --font-d: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+  --share-1: #0b0b0c;
+  --share-2: #2a2a2d;
+}
+[data-design="linie"] .screen, [data-design="linie"] #workout-root .workout { background: linear-gradient(var(--strip), var(--bg) 110px); }
+[data-design="linie"] .large-title { font-size: 48px; font-weight: 600; letter-spacing: -0.05em; line-height: 1; }
+[data-design="linie"] .page-head { padding: 14px 0 22px; border-bottom: 1px solid var(--text); margin-bottom: 20px; align-items: center; }
+[data-design="linie"] .detail-title { font-weight: 600; letter-spacing: -0.04em; font-size: 38px; }
+[data-design="linie"] .section { margin-top: 38px; }
+[data-design="linie"] .section-head { margin: 0 0 12px; }
+[data-design="linie"] .section-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+[data-design="linie"] :is(.tile-value, .ch-value, .lift-value, .stat b, .wk-count, .bw-value, .sum-stats b, .hero-stats b) { font-weight: 600; letter-spacing: -0.04em; }
+[data-design="linie"] .week { box-shadow: none; padding: 0 0 4px; margin-bottom: 22px; }
+[data-design="linie"] .wk-count { font-size: 46px; }
+[data-design="linie"] .wk-day i { border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] .wk-day.on i { background: var(--text); box-shadow: none; }
+[data-design="linie"] .wk-day.today:not(.on) i { box-shadow: inset 0 0 0 2px var(--signal); }
+[data-design="linie"] .wk-day.today { color: var(--signal); }
+[data-design="linie"] .hero:not(.calm):not(.pause) { background: #fff; color: var(--text); padding: 22px 20px 20px; box-shadow: inset 0 0 0 1.5px var(--text); }
+[data-design="linie"] .hero::before { display: none; }
+[data-design="linie"] .hero-title { font-size: 56px; font-weight: 600; letter-spacing: -0.055em; line-height: 0.96; }
+[data-design="linie"] .hero-title.len-m { font-size: 42px; }
+[data-design="linie"] .hero-title.len-l { font-size: 31px; letter-spacing: -0.045em; line-height: 1.02; }
+[data-design="linie"] .hero-body { margin-top: 26px; }
+[data-design="linie"] .hero :is(.hero-label, .hero-meta) { color: var(--text-2); }
+[data-design="linie"] .hero.calm .hero-label { color: var(--success); }
+[data-design="linie"] .hero .hero-switch, [data-design="linie"] .hero .chip { background: #fff; color: var(--text); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] .hero-map .bm-base { fill: #e6e6e8; }
+[data-design="linie"] .hero-map .bm-m.on { fill: var(--signal); }
+[data-design="linie"] .hero-map .bm-m.half { fill: color-mix(in srgb, var(--signal) 38%, #fff); }
+[data-design="linie"] .hero-focus { border-top-color: var(--sep-strong); }
+[data-design="linie"] .hero-time { font-weight: 600; font-size: 76px; letter-spacing: -0.06em; }
+[data-design="linie"] .hero-progress { background: var(--fill-strong); height: 4px; border-radius: 0; }
+[data-design="linie"] .hero-progress i { background: var(--signal); border-radius: 0; }
+[data-design="linie"] .hero .live-dot, [data-design="linie"] .live-dot { background: var(--signal); box-shadow: none; }
+[data-design="linie"] .btn-hero { background: var(--text); color: #fff; font-weight: 600; box-shadow: none; }
+[data-design="linie"] .btn-hero-soft { background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] :is(.btn-primary, .play-btn, .live-go, .kp-primary, .finish-head, .rest-btn.primary) { box-shadow: none; }
+[data-design="linie"] :is(.chip, .tag, .pr-mark, .ready-pill, .delta, .goal-pill, .goal-tag, .filter-chip, .choice, .sheet-hbtn, .w-finish, .icon-tile, .num-badge, .date-badge, .goal, .goal-ic, .goal-act, .seg, .seg-thumb, .add-set, .rest-btn, .set-check, .ex-state, .toast, .toast-action, .live-bar, .live-go, .hero-switch, .menu-item) { border-radius: 5px; }
+[data-design="linie"] .play-btn { border-radius: 6px; background: #fff; color: var(--text); box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] .plan-card.next .play-btn { background: var(--text); color: #fff; }
+[data-design="linie"] .plan-card.next { background: #fff; box-shadow: inset 0 0 0 1.5px var(--text); }
+[data-design="linie"] .plan-card .tag { background: var(--signal); color: #fff; }
+[data-design="linie"] .plan-card-title { font-weight: 600; letter-spacing: -0.035em; font-size: 24px; }
+[data-design="linie"] .icon-tile { background: var(--fill); color: var(--text); }
+[data-design="linie"] .tile { box-shadow: var(--shadow-card); }
+/* Zeilen decken bis an den Rand – hier braucht es einen echten Rahmen */
+[data-design="linie"] :is(.list, .ex-card, .card.tight) { box-shadow: none; border: 1px solid rgba(0, 0, 0, 0.14); }
+[data-design="linie"] .ex-card.current { border-color: var(--text); }
+[data-design="linie"] :is(.w-min, .run-card button, .cal-nav button, .icon-btn, .wk-day i) { border-radius: 5px; }
+[data-design="linie"] .check, [data-design="linie"] .cal-day > span { border-radius: 5px; }
+[data-design="linie"] .nav-btn, [data-design="linie"] .page-head-actions .nav-btn { border-radius: 6px; box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] .wchart-col.now i { background: var(--signal); }
+[data-design="linie"] .ex-card.current::after { box-shadow: 0 0 0 1px var(--text); }
+[data-design="linie"] .rest-label b, [data-design="linie"] .w-seg.cur { color: var(--signal); }
+[data-design="linie"] .rest-fill { background: var(--signal); }
+[data-design="linie"] .finish-head h3 { font-weight: 600; font-size: 42px; letter-spacing: -0.05em; }
+[data-design="linie"] .focus-timer { background: #fff; color: var(--text); }
+[data-design="linie"] .focus-timer :is(.ft-cap, .ft-next, .ft-time, .ft-next strong, .ft-next em, .ft-close, .ft-actions button) { color: var(--text); }
+[data-design="linie"] .focus-timer .ft-track { stroke: var(--fill-strong); }
+[data-design="linie"] .focus-timer .ft-fill { stroke: var(--signal); filter: none; }
+[data-design="linie"] .focus-timer .ft-time { font-weight: 600; letter-spacing: -0.06em; }
+[data-design="linie"] .focus-timer :is(.ft-close, .ft-actions button) { background: #fff; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--sep-strong); }
+[data-design="linie"] .focus-timer .ft-actions .primary { background: var(--text); color: #fff; box-shadow: none; }
+/* Tableiste randlos mit einer Linie über der Auswahl */
+[data-design="linie"] .bottom-chrome { padding: 0; gap: 0; }
+[data-design="linie"] .bottom-chrome::before { display: none; }
+[data-design="linie"] .tabbar { height: calc(58px + max(var(--safe-bottom) - 8px, 0px)); padding: 0 8px max(var(--safe-bottom) - 8px, 0px); border-radius: 0; background: #fff; box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.13); }
+[data-design="linie"] .tab-pill { top: 0; bottom: auto; left: 8px; height: 2.5px; width: calc((100% - 16px) / 4); border-radius: 0; background: var(--signal); }
+[data-design="linie"] .tab.active { color: var(--text); }
+[data-design="linie"] .live-bar { width: calc(100% - 24px); margin: 0 12px 10px; }
+
+/* ==========================================================================
+   SORBET – kräftige Farbflächen
+   Jeder Bereich hat seine eigene satte Farbe, flach und ohne Schatten, dazu
+   große runde Formen und eine runde, fette Schrift.
+   ========================================================================== */
+:root[data-design="sorbet"] {
+  --bg: #fffdfd;
+  --card: #f4f0f8;
+  --raised: #ffffff;
+  --fill: rgba(43, 20, 64, 0.075);
+  --fill-strong: rgba(43, 20, 64, 0.16);
+  --text: #2b1440;
+  --text-2: #6a5580;
+  --text-3: #a294b2;
+  --sep: rgba(43, 20, 64, 0.1);
+  --sep-strong: rgba(43, 20, 64, 0.2);
+  --line: rgba(43, 20, 64, 0.06);
+  --accent: #6a35e8;
+  --accent-2: #6a35e8;
+  --accent-ink: #5a28d0;
+  --graph: #6a35e8;
+  --accent-tint: rgba(106, 53, 232, 0.13);
+  --accent-soft: #e9dfff;
+  --grad: #6a35e8;
+  --p-blue: #c6e7ff; --p-violet: #ddd0ff; --p-mint: #b9f1d3; --p-peach: #ffd3b8; --p-pink: #ffc9da; --p-yellow: #ffe680;
+  --shadow-card: none;
+  --r-hero: 40px;
+  --r-card: 32px;
+  --r-field: 16px;
+  --gap: 10px;
+  --share-1: #f0447a;
+  --share-2: #6a35e8;
+}
+[data-design="sorbet"] .screen, [data-design="sorbet"] #workout-root .workout { background: linear-gradient(var(--strip), var(--bg) 110px); }
+[data-design="sorbet"] .large-title { font-size: 44px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+[data-design="sorbet"] .page-head { padding-top: 8px; }
+[data-design="sorbet"] .section-head h2 { font-size: 25px; font-weight: 850; letter-spacing: -0.025em; }
+[data-design="sorbet"] :is(.tile-value, .ch-value, .lift-value, .stat b, .wk-count, .bw-value, .sum-stats b) { font-weight: 900; letter-spacing: -0.03em; }
+[data-design="sorbet"] .week { background: var(--p-yellow); }
+[data-design="sorbet"] .week :is(.wk-cap, .wk-foot, .wk-day) { color: rgba(43, 20, 64, 0.72); }
+[data-design="sorbet"] .wk-count small { color: rgba(43, 20, 64, 0.45); }
+[data-design="sorbet"] .wk-day i { background: rgba(255, 255, 255, 0.6); }
+[data-design="sorbet"] .wk-day.on i { background: var(--text); }
+[data-design="sorbet"] .wk-day.today:not(.on) i { background: #fff; box-shadow: inset 0 0 0 2.5px var(--text); }
+[data-design="sorbet"] .wk-day.future i { background: transparent; box-shadow: inset 0 0 0 2px rgba(43, 20, 64, 0.16); }
+[data-design="sorbet"] .wk-streak { color: #a33a00; }
+[data-design="sorbet"] .hero:not(.calm):not(.pause) {
+  --hc: #dd2f68; --hd: #c41f57;
+  background: radial-gradient(circle at 92% 12%, var(--hd) 0 31%, transparent 31.4%), radial-gradient(circle at 4% 104%, var(--hd) 0 26%, transparent 26.4%), var(--hc);
+  box-shadow: none;
+}
+[data-design="sorbet"] .hero.art-2 { --hc: #6a35e8; --hd: #5623d0; }
+[data-design="sorbet"] .hero.art-3 { --hc: #0c7f62; --hd: #086a51; }
+[data-design="sorbet"] .hero.art-4 { --hc: #1668dc; --hd: #0f55bd; }
+[data-design="sorbet"] .hero.art-5 { --hc: #c8470e; --hd: #ab3a08; }
+[data-design="sorbet"] .hero::before { display: none; }
+[data-design="sorbet"] .hero-title { font-size: 52px; font-weight: 900; letter-spacing: -0.035em; line-height: 0.98; }
+[data-design="sorbet"] .hero-title.len-m { font-size: 40px; }
+[data-design="sorbet"] .hero-title.len-l { font-size: 30px; line-height: 1.04; }
+[data-design="sorbet"] .hero-body { margin-top: 16px; }
+[data-design="sorbet"] .hero:not(.calm):not(.pause) :is(.hero-label, .hero-meta) { color: #fff; }
+[data-design="sorbet"] .btn-hero { color: var(--text); font-weight: 800; box-shadow: none; }
+[data-design="sorbet"] .btn-primary { background: var(--text); box-shadow: none; font-weight: 800; }
+[data-design="sorbet"] .content > [data-supp-card] .list { background: var(--p-pink); }
+[data-design="sorbet"] .check { border-color: rgba(43, 20, 64, 0.35); }
+[data-design="sorbet"] .check-row.taken .check, [data-design="sorbet"] .check.on { background: var(--text); border-color: var(--text); }
+[data-design="sorbet"] .list .row { background: transparent; }
+[data-design="sorbet"] .recovery-card { background: var(--p-violet); }
+[data-design="sorbet"] .recovery-card .bm-base { fill: rgba(255, 255, 255, 0.75); }
+[data-design="sorbet"] .recovery-card .bm-m { stroke: var(--p-violet); }
+[data-design="sorbet"] .run-card { background: var(--p-peach); }
+[data-design="sorbet"] .swipe-body { background: var(--card); }
+[data-design="sorbet"] .plan-card { background: var(--p-pink); }
+[data-design="sorbet"] .plan-card.art-2 { background: var(--p-violet); }
+[data-design="sorbet"] .plan-card.art-3 { background: var(--p-mint); }
+[data-design="sorbet"] .plan-card.art-4 { background: var(--p-blue); }
+[data-design="sorbet"] .plan-card.art-5 { background: var(--p-peach); }
+[data-design="sorbet"] .plan-card.next { box-shadow: inset 0 0 0 3px var(--text); }
+[data-design="sorbet"] .plan-card .num-badge, [data-design="sorbet"] .plan-card .play-btn { background: #fff; color: var(--text); }
+[data-design="sorbet"] .plan-card.next .play-btn { background: var(--text); color: #fff; }
+[data-design="sorbet"] .plan-card .tag { background: var(--text); color: #fff; }
+[data-design="sorbet"] .plan-card .chip { background: rgba(255, 255, 255, 0.6); color: var(--text); }
+[data-design="sorbet"] .plan-card-title { font-size: 25px; font-weight: 900; letter-spacing: -0.03em; }
+[data-design="sorbet"] .plan-card-meta { color: rgba(43, 20, 64, 0.72); }
+[data-design="sorbet"] .seg-thumb { background: #fff; box-shadow: none; }
+[data-design="sorbet"] .page-head-actions .nav-btn { background: var(--card); }
+[data-design="sorbet"] .tabbar { background: var(--text); box-shadow: 0 16px 30px -14px rgba(43, 20, 64, 0.6); }
+[data-design="sorbet"] .tab { color: rgba(255, 255, 255, 0.72); }
+[data-design="sorbet"] .tab-pill { background: var(--p-yellow); }
+[data-design="sorbet"] .tab.active { color: var(--text); }
+[data-design="sorbet"] .focus-timer { background: radial-gradient(circle at 100% 0%, #c41f57 0 24%, transparent 24.3%), radial-gradient(circle at 0% 100%, #c41f57 0 30%, transparent 30.3%), #dd2f68; }
+[data-design="sorbet"] .focus-timer::before { display: none; }
+[data-design="sorbet"] .finish-head h3 { font-size: 42px; font-weight: 900; letter-spacing: -0.035em; line-height: 1; }
+
+/* ==========================================================================
+   GARTEN – ruhiges Grün
+   Morgenlicht durch Palmblätter auf einer hellen Wand. Tiefes Blattgrün für
+   alles Wichtige, Überschriften in der Serifenschrift des iPhones.
+   ========================================================================== */
+:root[data-design="garten"] {
+  --bg: #f3f6ee;
+  --card: rgba(255, 255, 252, 0.86);
+  --raised: #fffffc;
+  --fill: #e6ecdf;
+  --fill-strong: #d3dccb;
+  --text: #1b2a21;
+  --text-2: #56675b;
+  --text-3: #95a498;
+  --sep: rgba(27, 60, 40, 0.1);
+  --sep-strong: rgba(27, 60, 40, 0.18);
+  --line: rgba(27, 60, 40, 0.06);
+  --accent: #2c6a4c;
+  --accent-2: #3f8762;
+  --accent-ink: #23593f;
+  --graph: #2f7352;
+  --accent-tint: rgba(44, 106, 76, 0.12);
+  --accent-soft: #ffffff;
+  --success: #23704c;
+  --success-strong: #3c9468;
+  --success-tint: rgba(60, 148, 104, 0.15);
+  --p-blue: #e1ece8; --p-violet: #e9e8dc; --p-mint: #dcebd9; --p-peach: #f2e5d3; --p-pink: #f3e2da; --p-yellow: #f3ebcd;
+  --shadow-card: 0 1px 2px rgba(27, 60, 40, 0.05), 0 10px 22px -16px rgba(27, 60, 40, 0.24);
+  --r-hero: 30px;
+  --r-card: 22px;
+  --font-d: ui-serif, "New York", Georgia, "Times New Roman", serif;
+  --page-art: url("../img/garten-seite.jpg");
+  --share-1: #2f6549;
+  --share-2: #173f2f;
+}
+[data-design="garten"] .large-title { font-size: 46px; font-weight: 500; letter-spacing: -0.025em; line-height: 1; }
+[data-design="garten"] .page-head { padding: 12px 4px 20px; }
+[data-design="garten"] .detail-title { font-size: 38px; font-weight: 500; letter-spacing: -0.02em; }
+[data-design="garten"] .section-head h2 { font-size: 26px; font-weight: 500; letter-spacing: -0.018em; }
+[data-design="garten"] :is(.tile-value, .ch-value, .lift-value, .stat b, .wk-count, .bw-value, .sum-stats b, .hero-stats b, .load-value) { font-weight: 500; letter-spacing: -0.02em; }
+[data-design="garten"] :is(.card-title, .plan-card-title, .ex-name, .sheet-title, .tpl-name) { font-weight: 600; letter-spacing: -0.012em; }
+[data-design="garten"] .hero:not(.calm):not(.pause) { padding: 22px; background: linear-gradient(rgba(18, 48, 35, 0.12), rgba(18, 48, 35, 0.3)), url("../img/garten-karte.jpg") center / cover; box-shadow: 0 24px 40px -26px rgba(23, 63, 47, 0.75); }
+[data-design="garten"] .hero:not(.calm):not(.pause)::before, [data-design="garten"] .finish-head:not(.gold)::before, [data-design="garten"] .focus-timer::before { display: none; }
+[data-design="garten"] .hero-title { font-size: 52px; font-weight: 500; letter-spacing: -0.028em; line-height: 1; }
+[data-design="garten"] .hero-title.len-m { font-size: 40px; }
+[data-design="garten"] .hero-title.len-l { font-size: 31px; line-height: 1.06; }
+[data-design="garten"] .hero-body { margin-top: 18px; }
+[data-design="garten"] .hero-map .bm-m.on { fill: #f0e3b4; }
+[data-design="garten"] .hero-map .bm-m.half { fill: rgba(240, 227, 180, 0.5); }
+[data-design="garten"] .hero-time { font-weight: 500; font-size: 72px; }
+[data-design="garten"] .btn-hero { font-family: var(--font); background: #fbf6e2; color: #1d4a36; font-weight: 650; }
+[data-design="garten"] .page-head-actions .nav-btn { background: var(--raised); }
+[data-design="garten"] .finish-head:not(.gold) { background: url("../img/garten-karte.jpg") center / cover; }
+[data-design="garten"] .finish-head h3 { font-size: 40px; font-weight: 500; letter-spacing: -0.025em; }
+[data-design="garten"] .focus-timer { background: url("../img/garten-karte.jpg") center / cover; }
+[data-design="garten"] .ft-time { font-weight: 500; }
+[data-design="garten"] .w-bar, [data-design="garten"] .w-segs { background: transparent; }
+[data-design="garten"] :is(.kp-primary, .tag, .sf-badge, .goal-title b, .gp-title b, .goal-line b, .ft-actions button, .rest-btn, .row-value, .date-badge b, .cal-day, .num-badge, .ex-state) { font-family: var(--font); }
+[data-design="garten"] .w-seg { background: rgba(27, 60, 40, 0.18); }
+[data-design="garten"] .kp-key, [data-design="garten"] .set-field, [data-design="garten"] .set-in, [data-design="garten"] .set-num { font-family: var(--font); }
+[data-design="garten"] .plan-card.next { box-shadow: var(--shadow-card), 0 0 0 1.5px var(--accent); }
+
+/* ==========================================================================
+   Einstellungen: Design-Auswahl mit kleinen Vorschauen
+   ========================================================================== */
+.designs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.design { display: flex; flex-direction: column; min-width: 0; text-align: left; border-radius: var(--r-card); transition: transform 0.3s var(--spring-pop); }
+.design:active { transform: scale(0.97); }
+.design:first-child { grid-column: 1 / -1; }
+.design-name { display: flex; align-items: center; gap: 6px; margin: 9px 4px 0; font-size: 16px; font-weight: 700; color: var(--text); }
+.design-on { width: 19px; height: 19px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+.design-on svg { width: 12px; height: 12px; }
+.design-text { margin: 1px 4px 4px; font-size: 13px; line-height: 1.35; color: var(--text-2); }
+.dz { position: relative; display: block; height: 172px; padding: 14px 13px 0; border-radius: 22px; overflow: hidden; background: #f5f6fb; box-shadow: inset 0 0 0 1px rgba(16, 22, 60, 0.1); }
+.design:first-child .dz { height: 214px; padding: 18px 18px 0; }
+.design.active .dz { box-shadow: 0 0 0 2.5px var(--bg), 0 0 0 5px var(--accent); }
+.dz i, .dz b, .dz em { display: block; font-style: normal; }
+.dz-title { width: 44%; height: 11px; border-radius: 6px; background: #10162b; }
+.dz-hero { position: relative; height: 74px; margin: 12px 0 8px; padding: 12px; border-radius: 15px; background: #2f62ea; }
+.design:first-child .dz-hero { height: 104px; padding: 16px; border-radius: 22px; }
+.dz-hero b { width: 46%; height: 12px; border-radius: 6px; background: #fff; }
+.dz-hero em { position: absolute; left: 12px; right: 12px; bottom: 11px; height: 18px; border-radius: 9px; background: #fff; }
+.design:first-child .dz-hero em { left: 16px; right: 16px; bottom: 14px; height: 24px; border-radius: 12px; }
+.dz-row { height: 15px; margin-top: 6px; border-radius: 8px; background: #fff; }
+.dz-bar { position: absolute; left: 12px; right: 12px; bottom: 9px; height: 20px; border-radius: 10px; background: #fff; box-shadow: 0 4px 10px rgba(16, 22, 60, 0.16); }
+.dz-bar::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: 24%; border-radius: 8px; background: #10162b; }
+.design:first-child .dz-row + .dz-row { display: none; }
+.dz-seide { background: url("../img/seide-abend.jpg") top / 100% auto; }
+.dz-seide .dz-hero { background: linear-gradient(rgba(8, 12, 44, 0.15), rgba(8, 12, 44, 0.25)), url("../img/seide-1.jpg") center / cover; }
+.dz-linie { background: #fff; }
+.dz-linie .dz-title, .dz-linie .dz-hero, .dz-linie .dz-hero b, .dz-linie .dz-hero em, .dz-linie .dz-row { border-radius: 2px; }
+.dz-linie .dz-hero { background: #fff; box-shadow: inset 0 0 0 1.5px #0b0b0c; }
+.dz-linie .dz-hero b, .dz-linie .dz-hero em { background: #0b0b0c; }
+.dz-linie .dz-row { background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.16); }
+.dz-linie .dz-bar { left: 0; right: 0; bottom: 0; border-radius: 0; box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.14); }
+.dz-linie .dz-bar::before { left: 6px; top: 0; bottom: auto; height: 2.5px; border-radius: 0; background: #f03a1f; }
+.dz-sorbet { background: #fffdfd; }
+.dz-sorbet .dz-title { background: #2b1440; }
+.dz-sorbet .dz-hero { background: radial-gradient(circle at 95% 10%, #c41f57 0 34%, transparent 35%), #dd2f68; border-radius: 20px; }
+.dz-sorbet .dz-row { background: #b9f1d3; }
+.dz-sorbet .dz-row + .dz-row { background: #ffe680; }
+.dz-sorbet .dz-bar { background: #2b1440; }
+.dz-sorbet .dz-bar::before { background: #ffe680; }
+.dz-garten { background: url("../img/garten-seite.jpg") top / 150% auto; }
+.dz-garten .dz-title { background: #1b2a21; }
+.dz-garten .dz-hero { background: url("../img/garten-karte.jpg") center / cover; }
+.dz-garten .dz-hero em { background: #fbf6e2; }
+.dz-garten .dz-bar::before { background: #cfe0cd; }
+.dz-luft .dz-hero { background: linear-gradient(135deg, #3b7bff, #8b6bff); }
+.dz-luft .dz-bar::before { background: #dce7ff; }

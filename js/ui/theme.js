@@ -10,30 +10,33 @@ function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// App-Icon je Design. iOS liest es nur beim Hinzufügen zum Home-Bildschirm –
-// wer das Icon wechseln will, fügt die App nach dem Umstellen neu hinzu.
-const ICONS = {
-  luft: { touch: 'icons/apple-touch-icon.png', manifest: 'manifest.webmanifest' },
-  glut: { touch: 'icons/apple-touch-icon-glut2.png', manifest: 'manifest-glut.webmanifest' },
-};
+// Tageszeit für „Seide“: der Hintergrund zeigt das passende Licht
+function phase(hour = new Date().getHours()) {
+  if (hour >= 5 && hour < 11) return 'morgen';
+  if (hour >= 11 && hour < 17) return 'tag';
+  if (hour >= 17 && hour < 22) return 'abend';
+  return 'nacht';
+}
+export function syncPhase() {
+  const p = phase();
+  if (document.documentElement.dataset.phase !== p) document.documentElement.dataset.phase = p;
+}
 
 export function applyTheme() {
   const s = Store.getSettings();
-  const glut = s.design === 'glut';
-  const dark = glut || s.theme === 'dark' || (s.theme === 'system' && darkQuery.matches);
+  const own = s.design !== 'luft'; // bringt eigene Farben mit, immer hell
+  const dark = !own && (s.theme === 'dark' || (s.theme === 'system' && darkQuery.matches));
   const docEl = document.documentElement;
   docEl.dataset.theme = dark ? 'dark' : 'light';
-  docEl.dataset.design = glut ? 'glut' : 'luft';
+  docEl.dataset.design = s.design;
   docEl.classList.toggle('solid-bars', !!s.solidBars);
-  const icons = ICONS[glut ? 'glut' : 'luft'];
-  document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icons.touch);
-  document.querySelector('link[rel="manifest"]')?.setAttribute('href', icons.manifest);
-  if (glut) {
-    // Glut bringt ihre Farben selbst mit (css/theme-glut.css) – die
-    // Akzentfarbe aus „Luft“ darf sie nicht überschreiben
+  syncPhase();
+  if (own) {
+    // Farben kommen aus css/designs.css – die Akzentfarbe aus „Luft“ darf
+    // sie nicht überschreiben
     ['--accent', '--accent-2', '--accent-ink', '--graph', '--on-accent'].forEach((k) => docEl.style.removeProperty(k));
-    docEl.dataset.accent = 'glut';
-    setStatusBar('#0b0e13');
+    docEl.dataset.accent = s.design;
+    setStatusBar('#f5f6fb');
     return;
   }
   const accent = ACCENTS.find((a) => a.id === s.accent) || ACCENTS[0];

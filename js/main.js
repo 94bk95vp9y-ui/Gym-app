@@ -1,5 +1,5 @@
 // Einstiegspunkt: Thema anwenden, Ansichten laden, globale Ereignisse.
-import { applySettings } from './ui/theme.js';
+import { applySettings, syncPhase } from './ui/theme.js';
 import { dayKey } from './core/supplements.js';
 import { registerActions, runAction, runInput } from './ui/dom.js';
 import { render, pop, switchTab } from './ui/router.js';
@@ -88,6 +88,7 @@ function checkDay() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   workoutVisible();
+  syncPhase();
   checkDay();
 });
 window.addEventListener('sheets-closed', checkDay);
@@ -111,6 +112,8 @@ window.addEventListener('resize', calibrateSafeArea);
 window.addEventListener('orientationchange', () => setTimeout(calibrateSafeArea, 150));
 render();
 restoreWorkout();
+// Der Auftakt beim Start (css/designs.css, .boot) läuft genau einmal
+setTimeout(() => document.documentElement.classList.remove('boot'), 1800);
 
 // Den Browser bitten, die Daten nicht von selbst zu löschen, wenn der
 // Speicher knapp wird. Ob und wann Safari das gewährt, entscheidet der

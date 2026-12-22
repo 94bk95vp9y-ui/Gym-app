@@ -5,7 +5,7 @@ import { weekGoal } from '../core/breaks.js';
 import {
   workoutFromRoutine, blankWorkout, newEntry, lastSessionFor, refreshPrFlags,
   isEntryComplete, workoutProgress, workoutDoneSets, workoutVolume, workoutDuration, exerciseNames, entryName,
-  planDiff, routineFromWorkout, exerciseHistory, compareToPrevious,
+  planDiff, planArt, routineFromWorkout, exerciseHistory, compareToPrevious,
 } from '../core/training.js';
 import {
   progressionOf, outcomeOf, withChoice, targetSets, learnRanges, historyFor, CHOICES, loadOf,
@@ -640,7 +640,7 @@ function openFocus() {
   const w = Store.getActive();
   const next = w ? nextSetInfo(w) : null;
   const el = document.createElement('div');
-  el.className = 'focus-timer';
+  el.className = `focus-timer ${planArt(w?.routineId)}`;
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Pause');
   el.innerHTML = `
@@ -1136,7 +1136,10 @@ function openSummary(id) {
   const share = async (btn) => {
     const dark = document.documentElement.dataset.theme === 'dark';
     const accent = ACCENTS.find((a) => a.id === settings.accent) || ACCENTS[0];
-    const from = dark ? accent.dark : accent.light;
+    const css = getComputedStyle(document.documentElement);
+    const own = settings.design !== 'luft';
+    const from = own ? css.getPropertyValue('--share-1').trim() : dark ? accent.dark : accent.light;
+    const to = own ? css.getPropertyValue('--share-2').trim() : (dark ? accent.toDark : accent.to) || from;
     btn.disabled = true;
     const result = await shareCard({
       title: w.routineName || 'Freies Training',
@@ -1150,8 +1153,8 @@ function openSummary(id) {
         const top = bestSet(e.sets);
         return { name: entryName(e, names), detail: top ? formatSet(top, entryUnit(e, u)) : '', pr: e.sets.some((x) => x.done && x.pr) };
       }),
-      colors: [from, (dark ? accent.toDark : accent.to) || from],
-      ink: getComputedStyle(document.documentElement).getPropertyValue('--on-accent').trim() || '#ffffff',
+      colors: [from, to],
+      ink: '#ffffff',
       footer: prs.length ? `Gym · ${prs.length === 1 ? '1 neuer Rekord' : `${prs.length} neue Rekorde`}` : 'Gym',
     }, `training-${dayKey(new Date(w.startedAt))}.png`);
     btn.disabled = false;
@@ -1166,7 +1169,7 @@ function openSummary(id) {
     left: { label: 'Teilen', action: (s) => share(s.el.querySelector('[data-sheet-btn="left"]')) },
     right: { label: 'Fertig', style: 'primary' },
     body: `
-      <div class="finish-head ${prs.length ? 'gold' : ''}">
+      <div class="finish-head ${planArt(w.routineId)} ${prs.length ? 'gold' : ''}">
         <div class="finish-badge">${prs.length ? Icon.trophy : Icon.check}</div>
         <h3>${prs.length ? (prs.length === 1 ? 'Neuer Rekord' : `${prs.length} neue Rekorde`) : 'Training gespeichert'}</h3>
         <p>${esc(w.routineName || 'Freies Training')} · ${esc(new Date(w.startedAt).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>

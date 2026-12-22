@@ -219,6 +219,14 @@ export function lastDoneMap(workouts = Store.getWorkouts()) {
 // Welcher Plan ist als Nächstes dran? Es geht der Reihe nach durch den Split:
 // Dran ist der Plan nach dem zuletzt trainierten (am Ende wieder der erste).
 // Wurde noch keiner davon trainiert, ist es der erste.
+// Motiv eines Plans (1–5) nach seinem Platz im Split – im Design „Seide“
+// trägt jeder Plan damit überall dasselbe Bild
+export function planArt(id) {
+  let i = activePlans().findIndex((r) => r.id === id);
+  if (i < 0) i = Math.max(0, Store.getRoutines().findIndex((r) => r.id === id));
+  return `art-${(i % 5) + 1}`;
+}
+
 export function nextPlan(routines = activePlans(), workouts = Store.getWorkouts()) {
   if (!routines.length) return null;
   const index = new Map(routines.map((r, i) => [r.id, i]));

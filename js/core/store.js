@@ -92,6 +92,16 @@ export const ACCENTS = [
   { id: 'graphite', label: 'Graphit', light: '#2B2F3A', dark: '#E9EBF2', to: '#4A5062', toDark: '#C9CDDA', ink: '#2B2F3A' },
 ];
 
+// Wählbare Designs. Alle sind hell; nur „Luft“ kennt auch Dunkel und eine
+// eigene Akzentfarbe. Farben und Formen stehen in css/designs.css.
+export const DESIGNS = [
+  { id: 'seide', name: 'Seide', text: 'Fließendes Licht, wechselt mit der Tageszeit' },
+  { id: 'linie', name: 'Linie', text: 'Reduziert, Schwarz auf Weiß' },
+  { id: 'sorbet', name: 'Sorbet', text: 'Kräftige Farbflächen, verspielt' },
+  { id: 'garten', name: 'Garten', text: 'Ruhiges Grün mit Blattschatten' },
+  { id: 'luft', name: 'Luft', text: 'Bisheriges Design, Farbe wählbar' },
+];
+
 export const REST_OPTIONS = [0, 45, 60, 90, 120, 150, 180, 240];
 export const DEFAULT_PLAN_SETS = 3;
 
@@ -104,9 +114,10 @@ const DEFAULT_SETTINGS = {
   progressiveOverload: true,
   keepAwake: true,
   theme: 'system', // 'light' | 'dark' | 'system'
-  // Erscheinungsbild: 'luft' (hell/dunkel, Akzentfarbe wählbar) oder 'glut'
-  // (immer dunkel, eigene Farben)
-  design: 'luft',
+  // Design der App, siehe DESIGNS
+  design: 'seide',
+  // Einmaliger Wechsel auf die hellen Designs erledigt (migrateDesign)
+  lightDesigns: true,
   accent: 'blue',
   sound: true,
   soundVolume: 0.6,
@@ -220,9 +231,21 @@ function migrateSplits() {
   write(KEYS.settings, next);
 }
 
+// „Glut“ gibt es nicht mehr. Mit den neuen hellen Designs startet einmal
+// „Seide“, und auch „Luft“ steht dann auf Hell; danach gilt, was in den
+// Einstellungen gewählt ist.
+function migrateDesign() {
+  const settings = read(KEYS.settings, null);
+  if (!settings) return;
+  const known = DESIGNS.some((d) => d.id === settings.design);
+  if (settings.lightDesigns && known) return;
+  write(KEYS.settings, { ...settings, design: 'seide', theme: 'light', lightDesigns: true });
+}
+
 seedIfEmpty();
 mergeCatalog();
 migrateSettings();
+migrateDesign();
 migrateMachineRanges();
 migrateSplits();
 
@@ -640,6 +663,7 @@ export const Store = {
     // Import nicht wieder auftauchen.
     write(KEYS.catalogVersion, CATALOG_VERSION);
     migrateSettings();
+    migrateDesign();
     // Das Backup ist maßgeblich: der Oberkörper-Plan wird nicht nachgeliefert
     write(KEYS.settings, { ...Store.getSettings(), seedUpper1: true, splitsInit: Array.isArray(data.splits) });
     migrateSplits();

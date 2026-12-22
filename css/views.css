@@ -595,7 +595,7 @@ button.ag-cell::before { content: ""; position: absolute; inset: -4px; }
   .hero { padding: 16px 14px 14px; }
   .hero-stats b { font-size: 26px; }
   .wk-count { font-size: 34px; }
-  .wk-day i { width: 30px; height: 30px; }
+  .wk-day i { width: min(100%, 30px); height: auto; }
   .hero-time { font-size: 46px; }
   .recovery-card .bodymap figure { flex-basis: 46px; }
   .recovery-card .bodymap { width: 98px; }

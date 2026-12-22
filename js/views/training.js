@@ -1,7 +1,7 @@
 // Tab „Training“: Pläne und Übungen, Detailseiten, Plan-Editor, KI-Import.
 import { Store, MUSCLE_GROUPS, REST_OPTIONS, DEFAULT_PLAN_SETS, uid } from '../core/store.js';
 import {
-  nextPlan, activePlans, otherPlans, archivedPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, lastPerformanceMap, exerciseHistory,
+  nextPlan, planArt, activePlans, otherPlans, archivedPlans, lastDoneMap, planMinutes, planMuscles, plannedSets, lastPerformanceMap, exerciseHistory,
 } from '../core/training.js';
 import {
   formatSet, formatSetList, formatNumber, formatRest, formatDate, relativeDay, plural, unitLabel, loadUnit,
@@ -89,7 +89,7 @@ function quickTilesHtml() {
 // Plan-Karte mit Play-Knopf; Lang drücken öffnet das Kontextmenü
 function planCardHtml(r, lastDone, isNext, index = null) {
   return `
-        <div class="plan-card ${isNext ? 'next' : ''}" data-action="open-plan" data-menu="plan" data-id="${r.id}" role="button" tabindex="0">
+        <div class="plan-card ${planArt(r.id)} ${isNext ? 'next' : ''}" data-action="open-plan" data-menu="plan" data-id="${r.id}" role="button" tabindex="0">
           ${index !== null ? `<span class="num-badge">${index + 1}</span>` : ''}
           <div class="plan-card-main">
             <div class="plan-card-title"><span>${esc(r.name)}</span>${isNext ? '<span class="tag">Als Nächstes</span>' : ''}</div>

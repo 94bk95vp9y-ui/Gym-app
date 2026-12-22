@@ -158,14 +158,24 @@ danach auch offline.
   Haptik, Töne (mit „Ton testen“ und optional auch bei Stumm-Schalter)
 - Sicherung erstellen/wiederherstellen (JSON), Erinnerung an die Sicherung
 
-## Design „Glut“ (zweites Erscheinungsbild)
+## Designs
 
-- In den Einstellungen unter Darstellung → Design: „Luft“ oder „Glut“
-- Glut: Blauschwarz und Petrol, darin glühendes Orange bis Rot wie flüssiges
-  Licht, feines Filmkorn; immer dunkel, eigene Farben (css/theme-glut.css)
-- Eigenes App-Icon (icons/icon-glut.svg). iOS übernimmt ein Icon nur beim
-  Hinzufügen zum Home-Bildschirm: nach dem Umstellen die App entfernen und
-  neu hinzufügen – vorher eine Sicherung erstellen
+Wählbar in Einstellungen → Design, mit kleiner Vorschau. Liste in
+`js/core/store.js` (`DESIGNS`), Aussehen in `css/designs.css`.
+
+- **Seide** (Standard): fließendes Licht als Hintergrund, das mit der
+  Tageszeit wechselt (5–11 Uhr, 11–17, 17–22, nachts). Jeder Plan trägt nach
+  seinem Platz im Split ein eigenes Motiv (`planArt()` in training.js) – auf
+  der Hauptkarte, in der Planliste, in der großen Pause
+- **Linie**: Schwarz auf Weiß, feine Linien, ein Signalrot
+- **Sorbet**: kräftige, flache Farbflächen, runde fette Schrift
+- **Garten**: Blattschatten, tiefes Grün, Serifenschrift des iPhones
+- **Luft**: das bisherige Design; nur hier gibt es Hell/Dunkel und wählbare
+  Akzentfarben
+
+Alle anderen Designs sind immer hell. Ihre Oberkante ist genau `#f5f6fb`, der
+Ton, den iOS hinter die Uhrzeit malt. Die Hintergründe sind fertige Bilder in
+`img/` (je unter 40 KB) und bewegen sich nur einmal beim Start.
 
 ## Gestaltung („Luft“)
 
@@ -189,7 +199,7 @@ danach auch offline.
 - Neue JS-Dateien in `service-worker.js` (ASSETS) **und** in `index.html`
   (`modulepreload`) eintragen
 - Kein `backdrop-filter` über scrollendem Inhalt, keine SVG-Filter als
-  Hintergrund (Wellen und Korn von „Glut“ sind fertige Bilder in `img/`)
+  Hintergrund (die Motive der Designs sind fertige Bilder in `img/`)
 - Variablen an der Wurzel (`--kp-h`, `--chrome-h`) nur bei Änderung schreiben
 
 ## Hosting auf GitHub Pages

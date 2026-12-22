@@ -1,11 +1,11 @@
 // Einstellungen (über das Zahnrad auf „Heute“) und Datensicherung.
-import { Store, ACCENTS, REST_OPTIONS, validateBackup } from '../core/store.js';
+import { Store, ACCENTS, DESIGNS, REST_OPTIONS, validateBackup } from '../core/store.js';
 import { dayKey } from '../core/supplements.js';
 import { formatRest, formatDateTime, relativeDay, plural } from '../core/format.js';
 import { Sound, setSoundVolume, testSound, canIgnoreMute } from '../core/sound.js';
 import { plateSettings, ALL_PLATES, BAR_OPTIONS } from '../core/plates.js';
 import { formatNumber } from '../core/format.js';
-import { registerActions, registerInputs } from '../ui/dom.js';
+import { registerActions, registerInputs, esc, prefersReducedMotion } from '../ui/dom.js';
 import { Icon } from '../ui/icons.js';
 import { haptic, HAP } from '../ui/haptics.js';
 import { registerPage, render } from '../ui/router.js';
@@ -121,11 +121,18 @@ registerPage('settings', {
       </div>
       <p class="section-foot">Im Training zeigt das Zahlenfeld bei Langhantel-Übungen, welche Scheiben auf jede Seite kommen.</p>
 
+      <div class="section-label">Design</div>
+      <div class="designs" role="radiogroup" aria-label="Design">${DESIGNS.map((d) => `
+        <button class="design ${s.design === d.id ? 'active' : ''}" data-action="set-design" data-id="${d.id}" role="radio" aria-checked="${s.design === d.id}">${HAP}
+          <span class="dz dz-${d.id}" aria-hidden="true"><i class="dz-title"></i><i class="dz-hero"><b></b><em></em></i><i class="dz-row"></i><i class="dz-row"></i><i class="dz-bar"></i></span>
+          <span class="design-name">${esc(d.name)}${s.design === d.id ? `<span class="design-on">${Icon.check}</span>` : ''}</span>
+          <span class="design-text">${esc(d.text)}</span>
+        </button>`).join('')}
+      </div>
+
       <div class="section-label">Darstellung</div>
       <div class="list icons">
-        ${stackedRow(Icon.sun, TINT.orange, 'Design', `${seg('design', [{ value: 'luft', label: 'Luft' }, { value: 'glut', label: 'Glut' }], s.design === 'glut' ? 'glut' : 'luft', { wide: true })}
-          <p class="field-hint" style="margin:8px 2px 0">${s.design === 'glut' ? 'Glut: Blauschwarz mit glühendem Orange und Filmkorn, immer dunkel. Für das passende App-Icon die App vom Home-Bildschirm entfernen und neu hinzufügen (vorher sichern).' : 'Luft: hell oder dunkel, Akzentfarbe frei wählbar.'}</p>`)}
-        ${s.design === 'glut' ? '' : `
+        ${s.design !== 'luft' ? '' : `
         ${stackedRow(Icon.moon, TINT.indigo, 'Erscheinungsbild', seg('theme', [{ value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }, { value: 'system', label: 'Wie iPhone' }], s.theme, { wide: true }))}
         ${stackedRow(Icon.palette, TINT.pink, 'Akzentfarbe', `<div class="swatches">${ACCENTS.map((a) => `
             <button class="swatch ${s.accent === a.id ? 'active' : ''}" data-action="set-accent" data-id="${a.id}" aria-label="${a.label}"
@@ -233,6 +240,13 @@ registerActions({
     Store.updateSettings({ plates: next.sort((a, b) => b - a) });
     haptic();
     render();
+  },
+  // Design wechseln: wo der Browser es kann, blendet die Seite weich über
+  'set-design': (el) => {
+    if (Store.getSettings().design === el.dataset.id) return;
+    haptic();
+    const apply = () => { Store.updateSettings({ design: el.dataset.id }); applySettings(); render(); };
+    if (document.startViewTransition && !prefersReducedMotion()) document.startViewTransition(apply); else apply();
   },
   'set-accent': (el) => {
     Store.updateSettings({ accent: el.dataset.id });

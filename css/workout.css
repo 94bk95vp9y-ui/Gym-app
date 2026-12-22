@@ -602,6 +602,12 @@ button.rest-label:active { background: var(--fill); }
 .sum-muscle-list strong { font-size: 16px; font-weight: 650; color: var(--text); }
 .sum-note { margin-top: 0; }
 
+/* iPhone mini, SE und „Größerer Text“: „82,5 × 10“ muss ganz zu lesen sein */
+@media (max-width: 389px) {
+  .set-cols { grid-template-columns: 26px minmax(0, 1fr) 76px 60px 44px; column-gap: 6px; }
+  .set-prev { font-size: 13px; letter-spacing: -0.02em; padding: 0 4px; margin-left: -4px; }
+}
+
 @media (max-width: 359px) {
   .set-cols { grid-template-columns: 26px 0 minmax(0, 1fr) 58px 42px; column-gap: 6px; }
   .set-prev, .set-headrow span:nth-child(2) { visibility: hidden; overflow: hidden; }

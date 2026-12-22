@@ -1,4 +1,4 @@
-const CACHE = 'gym-cache-v47';
+const CACHE = 'gym-cache-v48';
 const ASSETS = [
   './',
   './index.html',
@@ -8,12 +8,20 @@ const ASSETS = [
   './css/components.css',
   './css/views.css',
   './css/workout.css',
-  './css/theme-glut.css',
-  './img/glut-grain.png',
-  './img/glut-waves.jpg',
-  './manifest-glut.webmanifest',
-  './icons/apple-touch-icon-glut2.png',
-  './icons/icon-glut2-192.png',
+  './css/designs.css',
+  './img/seide-morgen.jpg',
+  './img/seide-tag.jpg',
+  './img/seide-abend.jpg',
+  './img/seide-nacht.jpg',
+  './img/seide-1.jpg',
+  './img/seide-2.jpg',
+  './img/seide-3.jpg',
+  './img/seide-4.jpg',
+  './img/seide-5.jpg',
+  './img/garten-seite.jpg',
+  './img/garten-karte.jpg',
+  './icons/icon2-192.png',
+  './icons/apple-touch-icon-2.png',
   './js/core/breaks.js',
   './js/core/catalog.js',
   './js/core/days.js',
@@ -72,10 +80,6 @@ const ASSETS = [
   './js/views/today.js',
   './js/views/training.js',
   './js/views/workout.js',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/icon-512-maskable.png',
 ];
 
 // Beim Installieren alles frisch vom Server holen (cache: 'reload'), nicht
