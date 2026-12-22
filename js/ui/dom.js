@@ -31,20 +31,6 @@ export function runInput(name, el, event) {
   inputs[name]?.(el, event);
 }
 
-// Ein Element in seiner Höhe zusammenfallen lassen und danach entfernen.
-export function collapseAway(el, done) {
-  if (!el || prefersReducedMotion()) { done(); return; }
-  const h = el.offsetHeight;
-  el.style.height = `${h}px`;
-  el.style.overflow = 'hidden';
-  el.style.transition = 'height .22s ease, opacity .18s ease';
-  requestAnimationFrame(() => {
-    el.style.height = '0px';
-    el.style.opacity = '0';
-  });
-  setTimeout(done, 230);
-}
-
 // Eine CSS-Animation neu starten, ohne den Browser zum sofortigen Layout zu
 // zwingen (der übliche Trick mit offsetWidth vermisst die ganze Seite neu –
 // bei jedem Abhaken spürbar). Läuft die Animation noch, beginnt sie von

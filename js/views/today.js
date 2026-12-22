@@ -13,7 +13,8 @@ import { recovery, workoutMuscles, muscleShares, MAP_GROUPS } from '../core/musc
 import {
   formatLongDate, formatVolume, formatTime, elapsedLabel, relativeDay, plural, unitLabel,
 } from '../core/format.js';
-import { esc, registerActions } from '../ui/dom.js';
+import { esc, qs, registerActions } from '../ui/dom.js';
+import { EASE, play } from '../ui/motion.js';
 import { Icon } from '../ui/icons.js';
 import { registerPage, push, goTo, render } from '../ui/router.js';
 import { openMenu, openSheet } from '../ui/sheet.js';
@@ -333,7 +334,33 @@ registerPage('today', {
     </div>
     ${backupHtml()}`;
   },
+  mount: () => celebrateDay(),
 });
+
+// Nach dem Training: der Tag in der Woche füllt sich sichtbar – aber erst,
+// wenn die Zusammenfassung zu ist und man ihn auch sieht.
+let shownCount = null;
+let waiting = false;
+function celebrateDay() {
+  const { count } = weekInfo();
+  const grown = shownCount !== null && count === shownCount + 1;
+  shownCount = count;
+  if (!grown || waiting) return;
+  waiting = true;
+  const run = () => {
+    waiting = false;
+    const day = qs('#content .wk-day.today.on i');
+    play(day, [
+      { transform: 'scale(0.3)', opacity: 0 }, { transform: 'scale(1.22)', opacity: 1, offset: 0.45 }, { transform: 'scale(1)', opacity: 1 },
+    ], { duration: 620, easing: EASE.out });
+    play(qs('#content .wk-count'), [{ transform: 'translateY(30%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 460, delay: 120 });
+  };
+  // Die Zusammenfassung öffnet sich kurz nach dem Speichern
+  setTimeout(() => {
+    if (document.documentElement.classList.contains('sheet-open')) window.addEventListener('sheets-closed', () => setTimeout(run, 240), { once: true });
+    else run();
+  }, 700);
+}
 
 // „Wechseln“ / „Noch eins“: Menü am Knopf mit allen Plänen – Antippen startet
 function openWorkoutChooser(anchor) {

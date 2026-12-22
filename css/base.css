@@ -197,7 +197,7 @@ html:not(.ios) .hap, html.no-haptics .hap { display: none; }
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: inset 0 0.5px 0 var(--glass-edge), 0 0 0 0.5px var(--glass-line), 0 4px 16px rgba(20, 20, 10, 0.08);
-  transition: transform 0.2s var(--spring-pop);
+  transition: transform 0.24s var(--spring-pop);
 }
 .nav-btn svg { width: 22px; height: 22px; }
 .nav-btn.icon-only { padding: 0; width: 44px; }
@@ -286,7 +286,7 @@ html:not(.ios) .hap, html.no-haptics .hap { display: none; }
   border-radius: 28px;
   background: var(--accent-tint);
   transform: translateX(calc(100% * var(--tab-i, 0)));
-  transition: transform 0.5s var(--spring-pop);
+  transition: transform 0.42s var(--spring);
 }
 .tab {
   position: relative;
@@ -311,7 +311,9 @@ html:not(.ios) .hap, html.no-haptics .hap { display: none; }
 .tab.active { color: var(--accent-ink); }
 .tab.active .ic-line { display: none; }
 .tab.active .ic-fill { display: block; }
-.tab:active .tab-icon { transform: scale(0.86); }
+.tab:active .tab-icon { transform: scale(0.88); transition-duration: 0.1s; }
+.tab.active .ic-fill { animation: tab-in 0.36s var(--spring-pop); }
+@keyframes tab-in { from { transform: scale(0.78); } to { transform: scale(1); } }
 
 /* Laufendes Training: Kapsel über der Tableiste */
 .live-bar {
@@ -329,8 +331,8 @@ html:not(.ios) .hap, html.no-haptics .hap { display: none; }
   backdrop-filter: none;
   box-shadow: inset 0 0.5px 0 var(--glass-edge), 0 0 0 0.5px var(--glass-line), var(--glass-shadow);
 }
-.live-bar.enter { animation: live-in 0.5s var(--spring) both; }
-@keyframes live-in { from { transform: translateY(16px) scale(0.96); opacity: 0; } }
+.live-bar.enter { animation: live-in 0.42s var(--spring) both; }
+@keyframes live-in { from { transform: translateY(20px) scale(0.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); animation: pulse 1.8s ease-in-out infinite; }
 .live-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .live-text strong { font-family: var(--font-d); font-size: 17px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -338,19 +340,24 @@ html:not(.ios) .hap, html.no-haptics .hap { display: none; }
 .live-go { flex: none; display: inline-flex; align-items: center; height: 46px; padding: 0 18px; border-radius: 23px; font-size: 15px; font-weight: 700; color: var(--on-accent); background: var(--grad); box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
 @keyframes pulse { 50% { opacity: 0.4; } }
 
-/* Seiten bauen sich beim Tabwechsel kurz von unten auf */
-.screen.fresh .content > * { animation: rise 0.36s var(--spring) both; }
-.screen.fresh .content > :nth-child(2) { animation-delay: 0.025s; }
-.screen.fresh .content > :nth-child(3) { animation-delay: 0.05s; }
-.screen.fresh .content > :nth-child(n+4) { animation-delay: 0.075s; }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+/* Auftakt beim Öffnen der App: Titel, Woche, Karte steigen nacheinander auf.
+   Tabwechsel macht der Router (crossTabs) mit einer einzigen Ebene. */
+.boot .screen.fresh .content > * { animation: rise 0.7s var(--ease) both; }
+.boot .screen.fresh .content > :nth-child(2) { animation-delay: 0.06s; }
+.boot .screen.fresh .content > :nth-child(3) { animation-delay: 0.12s; }
+.boot .screen.fresh .content > :nth-child(n+4) { animation-delay: 0.18s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
 
-.pop-in { animation: pop-in 0.45s var(--spring-pop) both; }
-@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+/* Verlassene Seite beim Tabwechsel: nur ihr Inhalt blendet noch aus */
+.screen.leaving { z-index: 3; pointer-events: none; background: none !important; }
+.screen.leaving::before { display: none; }
+
+.pop-in { animation: pop-in 0.36s var(--ease) both; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 /* Rollende Ziffern (Timer) */
 .roll-ch { display: inline-block; white-space: pre; }
-.roll-ch.roll { animation: roll-in 0.38s var(--spring) both; }
-@keyframes roll-in { from { transform: translateY(42%); opacity: 0; } }
+.roll-ch.roll { animation: roll-in 0.3s var(--ease) both; }
+@keyframes roll-in { from { transform: translateY(32%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
 /* ---------- Barrierefreiheit, große Bildschirme ---------- */
 @media (prefers-reduced-motion: reduce) {

@@ -4,6 +4,7 @@
 import {
   esc, qs, prefersReducedMotion, placeTitle,
 } from './dom.js';
+import { releaseMs } from './motion.js';
 import { Icon } from './icons.js';
 import { dimStatusBar } from './theme.js';
 
@@ -13,6 +14,7 @@ const stack = [];
 // schließen: der zweite Tipp landet sonst auf dem frisch eingeblendeten Schatten.
 let shownAt = 0;
 const justOpened = () => performance.now() - shownAt < 350;
+const CLOSE_MS = 340; // wie .sheet.closing in components.css
 let backdrop = null;
 
 function ensureBackdrop() {
@@ -80,8 +82,9 @@ export function openSheet({
       el.classList.remove('open');
       el.classList.add('closing');
       const remove = () => el.remove();
+      // Erst entfernen, wenn die Bewegung wirklich zu Ende ist
       if (prefersReducedMotion()) remove();
-      else setTimeout(remove, 320);
+      else setTimeout(remove, (parseFloat(el.style.transitionDuration) || CLOSE_MS) + 40);
       onClose?.(result);
     },
   };
@@ -145,23 +148,37 @@ function enableDragToClose(ctl) {
   let start = null;
   grab.addEventListener('pointerdown', (e) => {
     if (!ctl.dismissible || e.target.closest('button')) return;
-    start = { y: e.clientY, t: performance.now(), dy: 0 };
+    start = { y: e.clientY, t: performance.now(), dy: 0, v: 0, h: ctl.el.offsetHeight };
     ctl.el.style.transition = 'none';
+    if (stack.length === 1) backdrop.style.transition = 'none';
     grab.setPointerCapture?.(e.pointerId);
   });
   grab.addEventListener('pointermove', (e) => {
     if (!start) return;
-    start.dy = Math.max(0, e.clientY - start.y);
-    ctl.el.style.transform = `translateY(${start.dy}px)`;
+    const raw = e.clientY - start.y;
+    const dy = raw > 0 ? raw : raw * 0.12; // nach oben gibt es nur zäh nach
+    const now = performance.now();
+    start.v = start.v * 0.4 + 0.6 * ((dy - start.dy) / Math.max(1, now - start.t));
+    start.t = now;
+    start.dy = dy;
+    ctl.el.style.transform = `translateY(${dy}px)`;
+    // Der Hintergrund wird mit dem Finger heller
+    if (stack.length === 1) backdrop.style.opacity = String(Math.min(1, 1 - (dy / start.h) * 0.9));
   });
   const end = () => {
     if (!start) return;
-    const { dy, t } = start;
-    const v = dy / Math.max(1, performance.now() - t);
+    const { dy, h } = start;
+    // Liegt der Finger vor dem Loslassen still, ist der Schwung weg
+    const v = performance.now() - start.t > 90 ? 0 : start.v;
     start = null;
     ctl.el.style.transition = '';
     ctl.el.style.transform = '';
-    if (dy > 110 || (dy > 40 && v > 0.6)) ctl.close();
+    backdrop.style.transition = '';
+    backdrop.style.opacity = '';
+    if (v > -0.2 && (dy > Math.min(160, h * 0.35) || (dy > 24 && v > 0.5))) {
+      ctl.el.style.transitionDuration = `${releaseMs(h - dy, v, 170, CLOSE_MS)}ms`;
+      ctl.close();
+    }
   };
   grab.addEventListener('pointerup', end);
   grab.addEventListener('pointercancel', end);
@@ -356,7 +373,7 @@ export function actionSheet({ title = '', message = '', actions = [], cancelLabe
       el.classList.remove('open');
       shade.classList.remove('show');
       dimStatusBar(stack.length > 0);
-      setTimeout(() => { el.remove(); shade.remove(); }, prefersReducedMotion() ? 0 : 260);
+      setTimeout(() => { el.remove(); shade.remove(); }, prefersReducedMotion() ? 0 : 360);
       if (i >= 0) actions[i].handler?.();
       resolve(i);
     };
@@ -401,7 +418,7 @@ function dialog({ title, message = '', input = null, buttons }) {
       el.classList.remove('open');
       shade.classList.remove('show');
       dimStatusBar(stack.length > 0);
-      setTimeout(() => { el.remove(); shade.remove(); }, prefersReducedMotion() ? 0 : 200);
+      setTimeout(() => { el.remove(); shade.remove(); }, prefersReducedMotion() ? 0 : 240);
       resolve({ index: i, value });
     };
     el.addEventListener('click', (e) => {

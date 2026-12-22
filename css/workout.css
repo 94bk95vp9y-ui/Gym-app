@@ -10,7 +10,7 @@
   flex-direction: column;
   background: var(--bg);
   transform: translateY(100%);
-  transition: transform 0.55s var(--spring);
+  transition: transform 0.46s var(--spring);
 }
 #workout-root .workout.open { transform: none; }
 #workout-root .workout.instant { transition: none; }
@@ -90,10 +90,10 @@
 .ex-summary { display: none; font-size: 14px; color: var(--text-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .ex-card.collapsed { padding-bottom: 15px; }
 .ex-card.collapsed .ex-name { font-size: 18px; }
-/* Weich zu- und aufklappen (ohne interpolate-size: über Rasterzeilen) */
-.ex-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.5s var(--spring), opacity 0.3s; }
-.ex-body-in { min-height: 0; overflow: hidden; }
-.ex-card.collapsed .ex-body { grid-template-rows: 0fr; opacity: 0; }
+.ex-card.collapsed .ex-body:not(.ex-ghost) { display: none; }
+/* Abbild des Inhalts beim Zuklappen (foldCard): blendet aus, während die
+   nächste Karte darüber gleitet */
+.ex-ghost { position: absolute; left: 0; right: 0; padding-bottom: 12px; background: var(--card); border-radius: 0 0 var(--r-card) var(--r-card); pointer-events: none; }
 .ex-card.collapsed .ex-summary { display: block; }
 .ex-card.collapsed .ex-group { display: none; }
 .ex-note {
@@ -142,6 +142,9 @@
   font-weight: 700;
 }
 .swipe-del svg { display: none; }
+/* Nur sichtbar, solange gewischt wird: sonst blitzt das Rot als feine Linie
+   zwischen den Zeilen auf, sobald sich die Karte bewegt */
+.swipe-row:not(.swiped) .swipe-del { opacity: 0; transition: opacity 0s 0.32s; }
 .swipe-del span { opacity: var(--reveal, 0); }
 .set-row { height: 56px; transition: background-color 0.3s; }
 .set-row.done { background: color-mix(in srgb, var(--success-strong) 10%, var(--card)); }
@@ -149,8 +152,8 @@
 .set-num { height: 34px; border-radius: 10px; font-family: var(--font-d); font-size: 18px; font-weight: 700; color: var(--text-2); display: grid; place-items: center; }
 .set-num:active, .set-num.menu-anchor { background: var(--fill); }
 .set-num.pr { color: var(--gold); font-size: 12px; font-weight: 800; background: var(--gold-tint); }
-.set-num.pr-pop { animation: pr-pop 0.7s var(--spring-pop); }
-@keyframes pr-pop { 0% { transform: scale(0.6); } 40% { transform: scale(1.25); } 100% { transform: none; } }
+.set-num.pr-pop { animation: pr-pop 0.6s var(--ease); }
+@keyframes pr-pop { 0% { transform: scale(0.7); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
 .set-prev { height: 34px; margin-left: -6px; padding: 0 6px; border-radius: 10px; text-align: left; font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 34px; }
 button.set-prev:active { background: var(--fill); }
 .set-in, .set-field {
@@ -287,8 +290,8 @@ button.set-prev:active { background: var(--fill); }
 .goal-act:active { transform: scale(0.95); }
 .goal-act.plain { padding: 0 4px; background: none; color: var(--gt); }
 /* Stufe geschafft: kurz aufleuchten, Icon springt */
-.goal.celebrate { animation: goal-level 0.9s var(--spring-pop); }
-.goal.celebrate .goal-ic { animation: goal-ic-pop 0.8s var(--spring-pop) 0.1s both; }
+.goal.celebrate { animation: goal-level 0.7s var(--ease); }
+.goal.celebrate .goal-ic { animation: goal-ic-pop 0.7s var(--ease) 0.1s both; }
 .goal.celebrate::before {
   content: "";
   position: absolute;
@@ -419,21 +422,23 @@ button.set-prev:active { background: var(--fill); }
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: var(--shadow-float), inset 0 0 0 1px var(--line);
-  animation: rest-in 0.55s var(--spring) both;
-  transition: translate 0.45s var(--spring);
+  animation: rest-in 0.46s var(--spring) both;
+  transition: translate 0.38s var(--spring);
 }
 /* Über dem Zahlenfeld: verschieben statt bottom ändern (kein Layout je Bild) */
 .kp-open .rest { translate: 0 calc(max(var(--safe-bottom) - 12px, 10px) - var(--kp-h) - 8px); }
-.rest.leaving { animation: rest-out 0.3s var(--ease) both; }
-@keyframes rest-in { from { transform: translateY(140%); } }
-@keyframes rest-out { to { transform: translateY(140%); opacity: 0; } }
+.rest.still { animation: none; }
+.rest.leaving { animation: rest-out 0.32s var(--spring) both; }
+@keyframes rest-in { from { transform: translateY(140%); } to { transform: translateY(0); } }
+@keyframes rest-out { from { transform: translateY(0); } to { transform: translateY(140%); } }
 .rest-main { display: flex; align-items: center; gap: 7px; }
-.rest-fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; border-radius: 0 2px 2px 0; background: var(--grad); transform-origin: left; transform: scaleX(var(--f, 1)); transition: transform 0.25s linear; }
+.rest-fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; border-radius: 0 2px 2px 0; background: var(--grad); transform-origin: left; }
 .rest-label { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 2px 0 2px 12px; border-radius: 20px; text-align: left; }
+button.rest-label { flex: 1 0 auto; }
 button.rest-label:active { background: var(--fill); }
 .rest-label > span { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--dock-text-2); }
 .rest-label > span svg { width: 12px; height: 12px; }
-.rest-label b { font-size: 34px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; color: var(--accent-ink); transition: color 0.3s; }
+.rest-label b { white-space: nowrap; font-size: 34px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; color: var(--accent-ink); transition: color 0.3s; }
 .rest.ending .rest-label b { color: var(--warn-strong); }
 .rest.all-done { padding: 12px 10px 12px 20px; }
 .rest.all-done .rest-label { padding-left: 0; }
@@ -485,7 +490,7 @@ button.rest-label:active { background: var(--fill); }
 .ft-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .ft-ring circle { fill: none; stroke-width: 5; }
 .ft-ring .ft-track { stroke: rgba(255, 255, 255, 0.22); }
-.ft-ring .ft-fill { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear, stroke 0.3s; }
+.ft-ring .ft-fill { stroke: #fff; stroke-linecap: round; transition: stroke 0.3s; }
 .ft-time { position: relative; font-family: var(--font-d); font-size: min(26vw, 17vh, 140px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; line-height: 1; color: #fff; transition: color 0.3s; }
 .focus-timer.ending .ft-time { color: #ffe08a; }
 .focus-timer.ending .ft-fill { stroke: #ffe08a; }
@@ -571,11 +576,17 @@ button.rest-label:active { background: var(--fill); }
   margin: 0 0 22px;
   background: rgba(255, 255, 255, 0.22);
   color: #fff;
-  animation: badge-in 0.8s var(--spring-pop) both;
+  animation: badge-in 0.5s 0.16s var(--spring-pop) both;
 }
 .finish-head.gold .finish-badge { background: rgba(58, 35, 0, 0.14); color: #3a2300; }
 .finish-badge svg { width: 28px; height: 28px; }
-@keyframes badge-in { from { transform: scale(0.3); opacity: 0; } }
+@keyframes badge-in { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Zusammenfassung: Zahlen, Rekorde, Übungen kommen nacheinander */
+.summary-sheet .sheet-body > * { animation: rise 0.55s var(--ease) both; }
+.summary-sheet .sheet-body > :nth-child(1) { animation-delay: 0.08s; }
+.summary-sheet .sheet-body > :nth-child(2) { animation-delay: 0.16s; }
+.summary-sheet .sheet-body > :nth-child(3) { animation-delay: 0.24s; }
+.summary-sheet .sheet-body > :nth-child(n+4) { animation-delay: 0.32s; }
 .finish-head h3 { font-family: var(--font-d); font-size: 30px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; text-wrap: balance; }
 .finish-head p { margin-top: 10px; font-size: 14.5px; font-weight: 500; opacity: 0.8; }
 .sum-stats { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-radius: var(--r-card); padding: 16px 6px; box-shadow: var(--shadow-card); }
@@ -606,6 +617,9 @@ button.rest-label:active { background: var(--fill); }
 @media (max-width: 389px) {
   .set-cols { grid-template-columns: 26px minmax(0, 1fr) 76px 60px 44px; column-gap: 6px; }
   .set-prev { font-size: 13px; letter-spacing: -0.02em; padding: 0 4px; margin-left: -4px; }
+  .rest-main { gap: 5px; }
+  .rest-btn { min-width: 46px; padding: 0 9px; }
+  .rest-btn.primary { padding: 0 11px; font-size: 14px; }
 }
 
 @media (max-width: 359px) {

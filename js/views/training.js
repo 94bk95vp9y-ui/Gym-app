@@ -8,6 +8,7 @@ import {
 } from '../core/format.js';
 import { buildPlanPrompt, parsePlanText, normalizeExerciseName } from '../core/plan-import.js';
 import { esc, qs, registerActions, registerInputs } from '../ui/dom.js';
+import { enliven, glideSegs, segIndexes, slideIn } from '../ui/motion.js';
 import { Icon } from '../ui/icons.js';
 import { haptic, HAP } from '../ui/haptics.js';
 import { registerPage, render, push, pop } from '../ui/router.js';
@@ -640,13 +641,16 @@ function openImportPreview(text, importSheet) {
 registerActions({
   'training-seg': (el) => {
     if (ui.seg === el.dataset.seg) return;
+    const at = (id) => SEGMENTS.findIndex((x) => x.id === id);
+    const dir = Math.sign(at(el.dataset.seg) - at(ui.seg));
     ui.seg = el.dataset.seg;
     haptic();
     const seg = qs('#training-seg');
-    seg.style.setProperty('--i', SEGMENTS.findIndex((x) => x.id === ui.seg));
+    seg.style.setProperty('--i', at(ui.seg));
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === el));
     qs('#training-body').innerHTML = bodyHtml();
     if (ui.seg === 'mobility') mountMobilityList(qs('#training-body'));
+    slideIn(qs('#training-body'), dir);
   },
   'ex-metric': (el) => {
     if (ui.exMetric === el.dataset.metric) return;
@@ -654,12 +658,17 @@ registerActions({
     haptic();
     const ex = Store.getExercise(el.dataset.id);
     const box = el.closest('#ex-chart');
-    if (ex && box) box.outerHTML = chartSectionHtml(ex);
+    if (!ex || !box) return;
+    const thumb = segIndexes(box);
+    box.outerHTML = chartSectionHtml(ex);
+    glideSegs(qs('#ex-chart'), thumb);
+    enliven(qs('#ex-chart'), 0);
   },
   'ex-filter': (el) => {
     ui.group = el.dataset.group;
     document.querySelectorAll('#ex-filters .filter-chip').forEach((b) => b.classList.toggle('active', b === el));
     qs('#ex-list').innerHTML = exerciseListHtml();
+    slideIn(qs('#ex-list'), 0, { duration: 220 });
   },
   'training-add': (el) => {
     openMenu(el, [

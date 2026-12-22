@@ -193,6 +193,10 @@ Ton, den iOS hinter die Uhrzeit malt. Die Hintergründe sind fertige Bilder in
 - Haptisches Klopfen beim Abhaken und im Zahlenfeld (über einen
   unsichtbaren Schalter – Safari bietet Web-Apps keine Vibration an)
 - „Bewegung reduzieren“ wird respektiert
+- Bewegung (`js/ui/motion.js`): nur `transform` und `opacity`, nur
+  `cubic-bezier`-Kurven – Federn als `linear(…)` rechnet Safari im Haupt-Thread
+  statt auf der Grafikkarte. Was gleitet, schießt nicht übers Ziel hinaus.
+  Karten im Training werden verschoben (`shift`) statt in der Höhe animiert.
 
 ## Leistung – worauf achten
 

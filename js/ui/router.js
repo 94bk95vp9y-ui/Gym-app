@@ -10,7 +10,9 @@ import {
   esc, qs, qsa, prefersReducedMotion, placeTitle,
 } from './dom.js';
 import { Icon, IconFill } from './icons.js';
-import { EASE } from './motion.js';
+import {
+  EASE, afterPaint, enliven, glideSegs, play, releaseMs, segIndexes,
+} from './motion.js';
 
 export const TABS = [
   { id: 'today', label: 'Heute', icon: 'home' },
@@ -205,14 +207,27 @@ function updateChrome() {
   // Die laufende Uhr ändert sich jede Sekunde – sie zählt nicht als Änderung,
   // sonst würde die Leiste bei jedem Seitenwechsel neu einfliegen.
   const key = live.replace(/<span id="live-time"[^>]*>[^<]*<\/span>/, '');
-  if (liveSlot.dataset.key !== key) {
+  if ((liveSlot.dataset.key || '') !== key) {
     const appearing = !liveSlot.dataset.key;
-    liveSlot.innerHTML = live;
     liveSlot.dataset.key = key;
-    qs('.live-bar', liveSlot)?.classList.toggle('enter', appearing);
+    const old = qs('.live-bar', liveSlot);
+    const out = !live && old ? play(old, [
+      { opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: 'translateY(14px) scale(0.96)' },
+    ], { duration: 180, easing: 'ease-in', fill: 'forwards' }) : null;
+    if (out) {
+      // Erst ausblenden, dann den Platz freigeben – außer sie kommt zurück
+      old.style.pointerEvents = 'none';
+      out.finished.catch(() => {}).then(() => { if (!liveSlot.dataset.key) liveSlot.innerHTML = ''; });
+    } else {
+      liveSlot.innerHTML = live;
+      qs('.live-bar', liveSlot)?.classList.toggle('enter', appearing);
+    }
   }
   chrome.classList.toggle('has-live', !!live);
 }
+
+// Nur Tab- und Trainingsleiste auffrischen, ohne die Seite neu zu bauen
+export function refreshChrome() { ensureShell(); updateChrome(); }
 
 function finish() {
   updateChrome();
@@ -220,8 +235,8 @@ function finish() {
 }
 
 // Aktuelle Seite neu zeichnen (nach Datenänderungen), Scrollposition bleibt
-let entrance = true; // der nächste Aufbau einer neuen Seite wird animiert
-export function render() {
+let entrance = true; // allererster Aufbau: Auftakt mit gestaffeltem Inhalt
+export function render({ dir = 0 } = {}) {
   ensureShell();
   settle();
   const entry = current();
@@ -229,15 +244,33 @@ export function render() {
   const el = buildScreen(entry);
   const keep = active && active.dataset.key === el.dataset.key && active.isConnected;
   const scroll = keep ? qs('.content', active).scrollTop : takeScroll(el.dataset.key);
-  // Tabwechsel und Start: Inhalt baut sich kurz auf. Nicht nach dem
-  // Zurückwischen – dort liegt die Seite schon fertig unter dem Finger.
-  if (!keep && entrance) el.classList.add('fresh');
+  const first = !keep && entrance;
+  if (first) el.classList.add('fresh');
   entrance = false;
-  if (active && active.isConnected) active.replaceWith(el);
+  // Tabwechsel: die alte Seite liegt noch kurz obenauf und blendet aus,
+  // während die neue aus der Richtung ihres Tabs kommt
+  const leaving = dir && !keep && active?.isConnected && !prefersReducedMotion() ? active : null;
+  const thumbs = keep ? segIndexes(active) : [];
+  if (leaving) stage.insertBefore(el, leaving);
+  else if (active && active.isConnected) active.replaceWith(el);
   else stage.replaceChildren(el);
-  qsa('.screen', stage).forEach((s) => { if (s !== el) s.remove(); });
+  qsa('.screen', stage).forEach((s) => { if (s !== el && s !== leaving) s.remove(); });
   activate(el, scroll);
   finish();
+  if (keep) glideSegs(el, thumbs);
+  if (leaving) crossTabs(leaving, el, dir);
+  if (first || leaving) enliven(qs('.content', el), first ? 360 : 90);
+}
+
+function crossTabs(from, to, dir) {
+  from.classList.add('leaving');
+  const out = play(from, [
+    { opacity: 1, transform: 'translateX(0)' }, { opacity: 0, transform: `translateX(${dir * -18}px)` },
+  ], { duration: 120, easing: 'ease-out', fill: 'forwards' });
+  play(qs('.content', to), [
+    { opacity: 0, transform: `translateX(${dir * 30}px)` }, { opacity: 1, transform: 'translateX(0)' },
+  ], { duration: 340, delay: 30 });
+  out.finished.catch(() => {}).then(() => from.remove());
 }
 
 // ---------- Übergänge ----------
@@ -267,7 +300,7 @@ function slide(kind, from, to) {
   const w = stage.clientWidth;
   const top = kind === 'push' ? to : from; // die Seite, die oben liegt
   const under = kind === 'push' ? from : to;
-  const opts = { duration: NAV_MS, easing: EASE.nav, fill: 'both' };
+  const opts = { duration: NAV_MS, easing: EASE.move, fill: 'both' };
   const topFrames = kind === 'push'
     ? [{ transform: `translateX(${w}px)` }, { transform: 'translateX(0)' }]
     : [{ transform: 'translateX(0)' }, { transform: `translateX(${w}px)` }];
@@ -278,6 +311,10 @@ function slide(kind, from, to) {
   top.classList.add('is-top');
   const dim = dimLayer(under);
   const anims = [top.animate(topFrames, opts), under.animate(underFrames, opts), dim.animate(dimFrames, opts)];
+  // Startbild erst zeichnen lassen, dann loslaufen: der Aufbau der neuen
+  // Seite kostet Zeit, und die fehlte sonst am Anfang der Bewegung
+  anims.forEach((a) => a.pause());
+  afterPaint(() => anims.forEach((a) => { if (a.playState === 'paused') a.play(); }));
   return {
     anims,
     cleanup() {
@@ -301,6 +338,7 @@ function transition(kind) {
   activate(el, kind === 'pop' ? takeScroll(el.dataset.key) : 0);
   finish();
   const anim = slide(kind, old, el);
+  if (kind === 'push') enliven(qs('.content', el), 200);
   let ended = false;
   const done = () => {
     if (ended) return;
@@ -350,9 +388,19 @@ export function switchTab(id) {
     return;
   }
   saveScroll();
+  const at = (tab) => TABS.findIndex((t) => t.id === tab);
+  const dir = Math.sign(at(id) - at(nav.tab));
   nav.tab = id;
-  entrance = true;
-  render();
+  // Die Markierung gleitet sofort los; die Seite entsteht direkt danach.
+  // Kommt etwas dazwischen, holt settle() den Aufbau sofort nach.
+  updateChrome();
+  const build = () => {
+    if (running?.done !== build) return;
+    running = null;
+    render({ dir });
+  };
+  running = { done: build };
+  if (prefersReducedMotion()) build(); else afterPaint(build);
 }
 
 // Von irgendwo direkt zu einer Seite in einem Tab springen
@@ -361,7 +409,7 @@ export function goTo(tab, id = null, params = {}) {
   saveScroll();
   nav.tab = tab;
   nav.stacks[tab] = [];
-  if (!id) { entrance = !sameTab; render(); return; }
+  if (!id) { render(); return; }
   if (!sameTab) render();
   push(id, params);
 }
@@ -423,7 +471,8 @@ function enableSwipeBack() {
     }
     const now = performance.now();
     const x = Math.max(0, dx);
-    s.v = (x - s.dx) / Math.max(1, now - s.t);
+    // Geglättet: ein einzelner Messwert zittert
+    s.v = s.v * 0.4 + 0.6 * ((x - s.dx) / Math.max(1, now - s.t));
     s.t = now;
     s.dx = x;
     const p = Math.min(1, x / s.w);
@@ -437,10 +486,12 @@ function enableSwipeBack() {
     const g = s;
     s = null;
     if (!g.active) return;
-    const done = g.dx > g.w * 0.35 || (g.v > 0.45 && g.dx > 40);
+    // Liegt der Finger vor dem Loslassen still, ist der Schwung weg; wer
+    // zurückschiebt, will bleiben
+    if (performance.now() - g.t > 90) g.v = 0;
+    const done = g.v > -0.2 && (g.dx > g.w * 0.35 || (g.v > 0.45 && g.dx > 40));
     const remaining = done ? g.w - g.dx : g.dx;
-    const ms = Math.max(160, Math.min(380, remaining / Math.max(0.6, Math.abs(g.v))));
-    const opts = { duration: ms, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'forwards' };
+    const opts = { duration: releaseMs(remaining, g.v), easing: EASE.move, fill: 'forwards' };
     const topTo = done ? g.w : 0;
     const underTo = done ? 0 : PARALLAX * g.w;
     const anims = [
@@ -451,24 +502,31 @@ function enableSwipeBack() {
     // Als laufender Übergang anmelden: ein Tab-Tipp währenddessen schließt
     // ihn sofort ab, statt verloren zu gehen.
     let finished = false;
-    const finish = () => {
+    const complete = () => {
       if (finished) return;
       finished = true;
-      if (running?.done === finish) running = null;
+      if (running?.done === complete) running = null;
       anims.forEach((a) => a.cancel());
       busy = false;
       stage.classList.remove('animating');
       if (done) {
+        // Die vorige Seite liegt schon fertig da – übernehmen statt neu bauen
         nav.stacks[nav.tab].pop();
-        render();
+        g.top.remove();
+        g.dim.remove();
+        g.under.style.transform = '';
+        g.under.classList.remove('is-under');
+        takeScroll(g.under.dataset.key);
+        activate(g.under, qs('.content', g.under).scrollTop);
+        finish();
       } else {
         g.top.style.transform = '';
         g.top.classList.remove('is-top');
         g.under.remove();
       }
     };
-    running = { done: finish };
-    Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(finish);
+    running = { done: complete };
+    Promise.all(anims.map((a) => a.finished.catch(() => {}))).then(complete);
   };
   stage.addEventListener('touchend', end);
   stage.addEventListener('touchcancel', end);

@@ -15,6 +15,7 @@ import {
   formatDuration, formatVolume, formatNumber, formatSet, formatTime, formatDate, formatDayMonth, relativeDay, setScore, plural, unitLabel,
 } from '../core/format.js';
 import { esc, qs, registerActions } from '../ui/dom.js';
+import { barHeights, enliven, glideSegs, growBars, segIndexes, slideIn } from '../ui/motion.js';
 import { Icon } from '../ui/icons.js';
 import { haptic, HAP } from '../ui/haptics.js';
 import { registerPage, push, pop, render, restoredScroll } from '../ui/router.js';
@@ -678,14 +679,21 @@ registerActions({
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === el));
     qs('#history-body').innerHTML = ui.seg === 'workouts' ? workoutsHtml({ lazy: true }) : statsHtml();
     if (ui.seg === 'workouts') fillRest();
+    slideIn(qs('#history-body'), ui.seg === 'workouts' ? -1 : 1);
+    enliven(qs('#history-body'), 60);
   },
   'stats-metric': (el) => {
     if (ui.metric === el.dataset.metric) return;
     ui.metric = el.dataset.metric;
     ui.pick = null;
     haptic();
+    // Säulen und Daumen gehen vom alten auf den neuen Stand
     const card = qs('#stats-weeks');
+    const bars = barHeights(card);
+    const thumb = segIndexes(card);
     if (card) card.outerHTML = weeksChartHtml();
+    growBars(qs('#stats-weeks'), bars);
+    glideSegs(qs('#stats-weeks'), thumb);
   },
   'stats-pick': (el) => {
     ui.pick = +el.dataset.i;
@@ -708,6 +716,7 @@ registerActions({
     ui.month = { y: d.getFullYear(), m: d.getMonth() };
     const card = qs('#history-cal');
     if (card) card.outerHTML = calendarHtml();
+    slideIn(qs('#history-cal .cal-grid'), +el.dataset.delta);
   },
   'open-workout': (el) => push('workout', { id: el.dataset.id }),
   'open-exercise-stat': (el) => push('exercise', { id: el.dataset.id }),

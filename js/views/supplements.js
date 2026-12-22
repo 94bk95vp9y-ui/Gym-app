@@ -9,6 +9,7 @@ import {
 import { plural } from '../core/format.js';
 import { Sound } from '../core/sound.js';
 import { esc, qs, qsa, registerActions, registerInputs, replay } from '../ui/dom.js';
+import { slideIn } from '../ui/motion.js';
 import { Icon } from '../ui/icons.js';
 import { registerPage, render, goTo } from '../ui/router.js';
 import {
@@ -407,6 +408,9 @@ function setTaken(ids, day, taken) {
   ringFill('[data-supp-progress-wrap]');
   ringFill('[data-supp-ring]');
   qsa('[data-supp-ring] .ring-label').forEach((l) => { l.textContent = `${st.done}/${st.expected}`; });
+  if (taken && st.expected && st.done === st.expected) {
+    qsa('[data-supp-ring] .ring, [data-supp-progress-wrap] .ring').forEach((r) => replay(r, 'ring-done'));
+  }
   if (taken) Sound.setDone(); else Sound.setUndone();
   haptic();
   scheduleRefresh();
@@ -455,6 +459,7 @@ registerActions({
     ui.month = { y: d.getFullYear(), m: d.getMonth() };
     const card = qs('#supp-cal');
     if (card) card.outerHTML = calendarHtml();
+    slideIn(qs('#supp-cal .cal-grid'), +el.dataset.delta);
   },
   'supp-add': () => openSupplementEditor(null),
   'supp-edit': (el) => openSupplementEditor(el.dataset.id),

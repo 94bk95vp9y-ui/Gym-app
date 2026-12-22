@@ -18,11 +18,11 @@ import {
 import { dayKey, dayStatus } from '../core/supplements.js';
 import { Sound } from '../core/sound.js';
 import {
-  esc, qs, qsa, registerActions, registerInputs, collapseAway, popIn, countUp, prefersReducedMotion, rollText, replay,
+  esc, qs, qsa, registerActions, registerInputs, popIn, countUp, prefersReducedMotion, rollText, replay,
 } from '../ui/dom.js';
-import { EASE } from '../ui/motion.js';
+import { EASE, afterPaint, play, shift } from '../ui/motion.js';
 import { Icon } from '../ui/icons.js';
-import { render, setLiveBar, goTo, nav } from '../ui/router.js';
+import { render, refreshChrome, setLiveBar, goTo, nav } from '../ui/router.js';
 import { openSheet, actionSheet, confirmAction, promptDialog, openMenu } from '../ui/sheet.js';
 import { toast } from '../ui/toast.js';
 import { enableReorder } from '../ui/reorder.js';
@@ -141,8 +141,11 @@ export function openWorkout({ instant = false, from = null } = {}) {
     el.style.transformOrigin = 'top center';
     el.style.overflow = 'hidden';
     el.style.borderRadius = ZOOM_CORNER;
-    const anim = el.animate([small, { opacity: 1, offset: 0.3 }, big], { duration: ZOOM_MS, easing: EASE.nav });
-    anim.finished.catch(() => {}).then(() => { el.style.overflow = ''; el.style.borderRadius = ''; });
+    const anim = el.animate([small, { opacity: 1, offset: 0.3 }, big], { duration: ZOOM_MS, easing: EASE.move, fill: 'both' });
+    // Das Zeichnen der Seite dauert – erst danach loslaufen, sonst fehlt der Anfang
+    anim.pause();
+    afterPaint(() => { if (anim.playState === 'paused') anim.play(); });
+    anim.finished.catch(() => {}).then(() => { anim.cancel(); el.style.overflow = ''; el.style.borderRadius = ''; });
   }
   startTicker();
   requestWakeLock();
@@ -159,8 +162,8 @@ export function minimizeWorkout() {
   document.documentElement.classList.remove('workout-open');
   releaseWakeLock();
   stopTicker();
-  render();
   startLiveTicker();
+  if (!el || prefersReducedMotion()) render(); else refreshChrome();
   if (!el) return;
   // Ziel: die Live-Leiste bzw. die Karte auf „Heute“
   const target = prefersReducedMotion() ? null : zoomSource(document.querySelector('#live-slot .live-bar') || document.querySelector('#content .hero'));
@@ -170,11 +173,14 @@ export function minimizeWorkout() {
     el.style.overflow = 'hidden';
     el.style.borderRadius = ZOOM_CORNER;
     el.classList.add('instant');
-    const anim = el.animate([big, { opacity: 1, offset: 0.7 }, small], { duration: ZOOM_MS - 60, easing: EASE.nav, fill: 'forwards' });
+    const anim = el.animate([big, { opacity: 1, offset: 0.6 }, small], { duration: ZOOM_MS - 40, easing: EASE.move, fill: 'forwards' });
     anim.finished.catch(() => {}).then(() => { if (!W.open) root.innerHTML = ''; });
+    // Die Seite dahinter entsteht, während das Training schon schrumpft
+    afterPaint(() => { if (!W.open) render(); });
     return;
   }
   el.classList.remove('open');
+  if (!prefersReducedMotion()) afterPaint(() => { if (!W.open) render(); });
   setTimeout(() => { if (!W.open) root.innerHTML = ''; }, 450);
 }
 
@@ -194,6 +200,33 @@ export function onVisible() {
 export function isWorkoutOpen() { return W.open; }
 
 // ---------- Darstellung ----------
+// Alles, was im Training untereinander steht: Karten (Schlüssel ist die
+// Übung), die Knöpfe am Ende und – für eine Karte – ihre Satzzeilen. removed:
+// Nummer eines gelöschten Satzes, damit die Zeilen danach die richtigen sind.
+function movers(rowsOf = -1, removed = null) {
+  const content = qs('#w-content', root);
+  if (!content) return [];
+  const list = [...content.children].map((el) => [el.dataset.ex ? `ex:${el.dataset.ex}` : el.className, el]);
+  const card = rowsOf >= 0 ? qs(`.ex-card[data-ei="${rowsOf}"]`, content) : null;
+  if (card) {
+    qsa('.swipe-row', card).forEach((r) => {
+      const si = +r.dataset.si;
+      list.push([`set:${removed !== null && si >= removed ? si + 1 : si}`, r, `ex:${card.dataset.ex}`]);
+    });
+    list.push(['add', qs('.add-set', card), `ex:${card.dataset.ex}`]);
+  }
+  return list.filter(([, el]) => el);
+}
+// Neu zeichnen und alles, was dadurch wandert, an den neuen Platz gleiten lassen
+function paintMoving({ rows = -1, removed = null } = {}) {
+  let after = false;
+  shift(() => {
+    const list = movers(rows, after ? removed : null);
+    after = true;
+    return list;
+  }, paint);
+}
+
 function prevSetText(set) {
   if (!set) return '—';
   return set.weight > 0 ? `${formatNumber(set.weight)}\u2009×\u2009${set.reps}` : `${set.reps} Wdh`;
@@ -305,7 +338,7 @@ function exerciseCardHtml(w, entry, ei, ctx) {
   const collapsed = complete && !W.expanded.has(entry.exerciseId);
   const cls = [complete ? 'complete' : '', collapsed ? 'collapsed' : '', ei === ctx.current ? 'current' : ''].join(' ');
   return `
-    <section class="ex-card ${cls}" data-ei="${ei}">
+    <section class="ex-card ${cls}" data-ei="${ei}" data-ex="${esc(entry.exerciseId)}">
       <div class="ex-head">
         <button class="ex-head-main" data-action="w-ex-toggle" data-ei="${ei}" aria-expanded="${!collapsed}">
           <span class="ex-state">${complete ? Icon.check : ei + 1}</span>
@@ -339,6 +372,7 @@ function paint() {
   const prev = qs('#w-content', root);
   const scroll = prev ? prev.scrollTop : 0;
   const wasOpen = qs('.workout', root)?.classList.contains('open');
+  const shown = ['#rest-slot', '#done-slot'].filter((sel) => qs(`${sel} .rest:not(.leaving)`, root));
   root.innerHTML = `
     <div class="workout ${wasOpen ? 'open instant' : ''}">
       <header class="w-bar">
@@ -370,6 +404,8 @@ function paint() {
   W.restShown = false;
   syncRest();
   syncAllDone(w);
+  // Stand die Leiste schon da, fliegt sie nicht noch einmal ein
+  shown.forEach((sel) => qs(`${sel} .rest`, root)?.classList.add('still'));
   // Neu gezeichnet wird nach Löschen, Rückgängig, Hinzufügen – danach kann
   // an derselben Stelle ein anderer Satz stehen. Zahlenfeld lieber schließen.
   if (W.field) closeKeypad();
@@ -465,12 +501,39 @@ function advanceFocus(w, finishedIndex, delay = 650) {
     const done = index >= 0 ? qs(`.ex-card[data-ei="${index}"]`, root) : null;
     if (!done || !isEntryComplete(cur.entries[index])) return;
     W.expanded.delete(id);
-    done.classList.add('collapsed');
-    qs('.ex-head-main', done)?.setAttribute('aria-expanded', 'false');
     const upcoming = currentIndex(cur);
-    const target = upcoming >= 0 ? qs(`.ex-card[data-ei="${upcoming}"]`, root) : null;
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    foldCard(done, true, upcoming >= 0 ? qs(`.ex-card[data-ei="${upcoming}"]`, root) : null);
   }, delay);
+}
+
+// Karte zu- oder aufklappen. Die neue Anordnung gilt sofort; die Karten
+// darunter gleiten vom alten Platz an den neuen. focus: diese Karte dabei
+// nach oben holen – Zuklappen und Scrollen sind so eine einzige Bewegung.
+function foldCard(card, collapsed, focus = null) {
+  const content = qs('#w-content', root);
+  const body = qs('.ex-body', card);
+  // Abgelaufene Effekte würden beim Wiedereinblenden noch einmal starten
+  qsa('.bump, .pr-pop, .pop-in', body).forEach((x) => x.classList.remove('bump', 'pr-pop', 'pop-in'));
+  qsa('.gain-float', body).forEach((x) => x.remove());
+  let ghost = null;
+  if (collapsed && !card.classList.contains('collapsed') && !prefersReducedMotion()) {
+    // Abbild des Inhalts, das ausblendet, während die nächste Karte darüber zieht
+    ghost = body.cloneNode(true);
+    ghost.classList.add('ex-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.top = `${body.offsetTop}px`;
+  }
+  shift(() => movers(), () => {
+    card.classList.toggle('collapsed', collapsed);
+    qs('.ex-head-main', card)?.setAttribute('aria-expanded', String(!collapsed));
+    if (ghost) card.appendChild(ghost);
+    if (focus) content.scrollTop += focus.getBoundingClientRect().top - content.getBoundingClientRect().top - 14;
+  }, { duration: focus ? 520 : 420 });
+  if (ghost) {
+    play(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' })
+      .finished.catch(() => {}).then(() => ghost.remove());
+  }
+  if (!collapsed) play(body, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 60 });
 }
 
 // Der nächste offene Satz – für die Pausenleiste
@@ -588,7 +651,7 @@ function syncRest() {
     syncFocus(null, 0);
     if (bar && !bar.classList.contains('leaving')) {
       bar.classList.add('leaving');
-      setTimeout(() => bar.remove(), 240);
+      setTimeout(() => bar.remove(), 330);
       if (W.restShown && !bar.dataset.skipped && document.visibilityState === 'visible' && restEndedJustNow(W.restEndsAt || 0)) {
         Sound.restOver();
         toast('Pause vorbei');
@@ -618,10 +681,41 @@ function syncRest() {
   }
   rollText(qs('#rest-time', slot), formatClock(Math.ceil(remaining)));
   qs('.rest', slot)?.classList.toggle('ending', remaining <= 5);
-  const fill = qs('#rest-fill', slot);
-  const f = Math.max(0, Math.min(1, remaining / rest.duration)).toFixed(3);
-  if (fill && fill.style.getPropertyValue('--f') !== f) fill.style.setProperty('--f', f);
+  const f = Math.max(0, Math.min(1, remaining / rest.duration));
+  runDown(qs('#rest-fill', slot), rest, remaining, f, (x) => ({ transform: `scaleX(${x.toFixed(4)})` }));
   syncFocus(rest, remaining);
+}
+
+// Balken und Ring laufen als eine einzige Bewegung bis zum Ende der Pause,
+// statt viermal pro Sekunde ein Stück weiterzurücken. Neu gestartet wird nur,
+// wenn sich die Pause ändert (±15) – dann gleitet er kurz auf den neuen Stand.
+const runs = new WeakMap();
+function runDown(el, rest, remaining, f, frame) {
+  if (!el) return;
+  if (!el.animate) { Object.assign(el.style, frame(f)); return; }
+  const key = `${rest.endsAt}:${rest.duration}`;
+  const ms = Math.max(1, remaining * 1000);
+  const old = runs.get(el);
+  const at = old ? +old.anim.currentTime || 0 : 0;
+  if (old?.key === key) {
+    // War das iPhone gesperrt, stand die Bewegung still: wieder auf die Uhr stellen
+    const due = Math.max(0, old.ms - ms);
+    if (Math.abs(due - at) > 400) old.anim.currentTime = due;
+    return;
+  }
+  const from = old ? Math.max(0, Math.min(1, old.f * (1 - at / old.ms))) : f;
+  old?.anim.cancel();
+  const ease = Math.min(320, ms / 2);
+  const anim = el.animate([
+    { ...frame(from), easing: EASE.out },
+    { ...frame(f * (1 - ease / ms)), offset: ease / ms, easing: 'linear' },
+    frame(0),
+  ], { duration: ms, fill: 'both' });
+  runs.set(el, { anim, key, ms, f });
+}
+function stopRun(el) {
+  runs.get(el)?.anim.cancel();
+  runs.delete(el);
 }
 
 // ---------- Fokus-Timer ----------
@@ -688,14 +782,16 @@ function syncFocus(rest, remaining) {
     if (time) { time.textContent = 'Los'; delete time.dataset.roll; }
     el.classList.remove('ending');
     el.classList.add('over');
-    qs('.ft-fill', el)?.setAttribute('stroke-dashoffset', FOCUS_C.toFixed(2));
+    const fill = qs('.ft-fill', el);
+    stopRun(fill);
+    fill?.setAttribute('stroke-dashoffset', FOCUS_C.toFixed(2));
     closeFocus(900);
     return;
   }
   rollText(qs('#ft-time', el), formatClock(Math.ceil(remaining)));
   el.classList.toggle('ending', remaining <= 5);
   const f = Math.max(0, Math.min(1, remaining / rest.duration));
-  qs('.ft-fill', el)?.setAttribute('stroke-dashoffset', (FOCUS_C * (1 - f)).toFixed(2));
+  runDown(qs('.ft-fill', el), rest, remaining, f, (x) => ({ strokeDashoffset: (FOCUS_C * (1 - x)).toFixed(2) }));
 }
 
 // ---------- Bildschirm anlassen ----------
@@ -760,8 +856,7 @@ function replaceExercise(ei) {
         cur.entries[ei] = entry;
       }
       Store.setActive(cur);
-      paint();
-      popIn(qs(`.ex-card[data-ei="${target}"]`, root));
+      paintMoving();
       if (loggedSets) toast(`${ex.name} übernimmt die restlichen Sätze`);
       else if (ids.length > 1) toast('Ersetzt – weitere Auswahl ignoriert');
     },
@@ -793,7 +888,7 @@ function openReorder() {
         cur.entries = order.map((i) => cur.entries[i]);
         Store.setActive(cur);
         s.close();
-        paint();
+        paintMoving();
       },
     },
     body: `<div class="list" data-list>${rows()}</div>
@@ -1593,50 +1688,45 @@ function keypadPrimary() {
 
 function deleteSet(ei, si) {
   closeKeypad();
-  const row = rowEl(ei, si)?.closest('.swipe-row');
   Sound.remove();
-  collapseAway(row, () => {
-    const w = Store.getActive();
-    const entry = w?.entries[ei];
-    if (!entry) return;
-    const [removed] = entry.sets.splice(si, 1);
-    refreshPrFlags(w, ei);
-    Store.setActive(w);
-    paint();
-    toast(`Satz ${si + 1} gelöscht`, {
-      action: 'Rückgängig',
-      onAction: () => {
-        const cur = Store.getActive();
-        const index = cur?.entries.findIndex((x) => x.exerciseId === entry.exerciseId) ?? -1;
-        if (index < 0) return;
-        cur.entries[index].sets.splice(Math.min(si, cur.entries[index].sets.length), 0, removed);
-        refreshPrFlags(cur, index);
-        Store.setActive(cur);
-        paint();
-      },
-    });
+  const w = Store.getActive();
+  const entry = w?.entries[ei];
+  if (!entry) return;
+  const [removed] = entry.sets.splice(si, 1);
+  refreshPrFlags(w, ei);
+  Store.setActive(w);
+  paintMoving({ rows: ei, removed: si });
+  toast(`Satz ${si + 1} gelöscht`, {
+    action: 'Rückgängig',
+    onAction: () => {
+      const cur = Store.getActive();
+      const index = cur?.entries.findIndex((x) => x.exerciseId === entry.exerciseId) ?? -1;
+      if (index < 0) return;
+      cur.entries[index].sets.splice(Math.min(si, cur.entries[index].sets.length), 0, removed);
+      refreshPrFlags(cur, index);
+      Store.setActive(cur);
+      paintMoving();
+    },
   });
 }
 
 function removeExercise(ei) {
   closeKeypad();
-  const card = qs(`.ex-card[data-ei="${ei}"]`, root);
   Sound.remove();
-  collapseAway(card, () => {
-    const cur = Store.getActive();
-    const [removed] = cur.entries.splice(ei, 1);
-    Store.setActive(cur);
-    paint();
-    toast(`${entryName(removed)} entfernt`, {
-      action: 'Rückgängig',
-      onAction: () => {
-        const again = Store.getActive();
-        if (!again) return;
-        again.entries.splice(Math.min(ei, again.entries.length), 0, removed);
-        Store.setActive(again);
-        paint();
-      },
-    });
+  const cur = Store.getActive();
+  const [removed] = cur?.entries.splice(ei, 1) || [];
+  if (!removed) return;
+  Store.setActive(cur);
+  paintMoving();
+  toast(`${entryName(removed)} entfernt`, {
+    action: 'Rückgängig',
+    onAction: () => {
+      const again = Store.getActive();
+      if (!again) return;
+      again.entries.splice(Math.min(ei, again.entries.length), 0, removed);
+      Store.setActive(again);
+      paintMoving();
+    },
   });
 }
 
@@ -1723,8 +1813,7 @@ registerActions({
     const card = el.closest('.ex-card');
     const willOpen = card.classList.contains('collapsed');
     if (willOpen) W.expanded.add(entry.exerciseId); else W.expanded.delete(entry.exerciseId);
-    card.classList.toggle('collapsed', !willOpen);
-    el.setAttribute('aria-expanded', String(willOpen));
+    foldCard(card, !willOpen);
   },
 
   'w-add-set': (el) => {
@@ -1734,8 +1823,7 @@ registerActions({
     const last = sets[sets.length - 1];
     sets.push({ weight: last ? last.weight : 0, reps: last ? last.reps : 0, done: false, suggested: !!last });
     Store.setActive(w);
-    paint();
-    popIn(qs(`.ex-card[data-ei="${ei}"] .swipe-row[data-si="${sets.length - 1}"]`, root));
+    paintMoving({ rows: ei });
   },
 
   'w-set-menu': async (el) => {

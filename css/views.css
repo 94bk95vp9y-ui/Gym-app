@@ -171,8 +171,20 @@
 .check svg { width: 17px; height: 17px; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 0.35s var(--ease) 0.05s; }
 .taken .check, .check.on { background: var(--grad); border-color: transparent; color: var(--on-accent); }
 .taken .check svg, .check.on svg { stroke-dashoffset: 0; }
-.check.bump, .set-check.bump { animation: bump 0.5s var(--spring-pop); }
-@keyframes bump { 0% { transform: scale(0.8); } 100% { transform: none; } }
+/* Abhaken: der Haken setzt sich, ein Ring läuft nach außen */
+.check.bump, .set-check.bump { animation: bump 0.36s var(--spring-pop); }
+@keyframes bump { from { transform: scale(0.82); } to { transform: scale(1); } }
+.set-check { position: relative; }
+.taken .check.bump::after, .check.on.bump::after, .set-row.done .set-check.bump::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--success-strong);
+  pointer-events: none;
+  animation: ripple 0.55s var(--ease) both;
+}
+@keyframes ripple { from { opacity: 0.7; transform: scale(0.9); } to { opacity: 0; transform: scale(1.65); } }
 .supp-slot-head {
   display: flex;
   align-items: center;
@@ -392,7 +404,7 @@
 .bars { display: flex; flex-direction: column; gap: 13px; }
 .bar-row { display: grid; grid-template-columns: 88px 1fr 30px; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 500; }
 .bar-track { position: relative; height: 10px; border-radius: 5px; background: var(--fill); }
-.bar-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.bar-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; transform-origin: left; }
 /* Farbe wie in der Körperkarte (Stufe nach Sätzen) */
 .bar-row .bar-track i { background: var(--mc, var(--text-3)); }
 .bar-zone { position: absolute; top: -3px; bottom: -3px; border-left: 1.5px dashed var(--sep-strong); border-right: 1.5px dashed var(--sep-strong); }
@@ -405,7 +417,7 @@
 .wchart-goal { position: absolute; left: 0; right: 0; bottom: calc((100% - 16px) * var(--line-f, 0)); border-top: 1.5px dashed var(--text-3); z-index: 0; }
 .wchart-goal span { position: absolute; left: 0; top: -17px; font-size: 11px; font-weight: 600; color: var(--text-2); background: var(--card); padding-right: 6px; }
 .wchart-col { position: relative; z-index: 1; flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; padding: 0; border-radius: 9px; }
-.wchart-col i { width: 100%; max-width: 22px; border-radius: 8px; background: var(--fill-strong); min-height: 0; transition: height 0.6s var(--spring); }
+.wchart-col i { width: 100%; max-width: 22px; border-radius: 8px; background: var(--fill-strong); min-height: 0; transform-origin: bottom; }
 .wchart-col.hit i { background: var(--graph); }
 .wchart-col.now i { background: color-mix(in srgb, var(--accent) 45%, var(--fill-strong)); }
 .wchart-col.now.hit i { background: var(--graph); }
